@@ -7,6 +7,7 @@ mod interactive;
 mod iterm_animation;
 #[cfg(all(feature = "mermaid", unix))]
 mod mermaid;
+mod osc52;
 mod remote_images;
 pub mod signals;
 mod syntax;
