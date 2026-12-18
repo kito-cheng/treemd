@@ -40,7 +40,8 @@ impl App {
             AppMode::CellEdit => KeybindingMode::CellEdit,
             AppMode::ConfirmFileCreate
             | AppMode::ConfirmSaveBeforeQuit
-            | AppMode::ConfirmSaveBeforeNav => KeybindingMode::ConfirmDialog,
+            | AppMode::ConfirmSaveBeforeNav
+            | AppMode::ConfirmQuit => KeybindingMode::ConfirmDialog,
             AppMode::DocSearch => KeybindingMode::DocSearch,
             AppMode::CommandPalette if self.table_open() && !self.tools.inspector.filtering => {
                 KeybindingMode::InteractiveTable
@@ -95,11 +96,8 @@ impl App {
                 // If in accepted outline search state, clear search instead of quitting
                 if self.outline_search.is_on() {
                     self.clear_outline_search();
-                } else if self.has_unsaved_changes() {
-                    // Prompt to save before quitting
-                    self.ask(AppMode::ConfirmSaveBeforeQuit);
                 } else {
-                    return ActionResult::Quit;
+                    return self.request_quit();
                 }
             }
             Suspend => {
@@ -595,7 +593,8 @@ impl App {
             AppMode::Normal
             | AppMode::ConfirmFileCreate
             | AppMode::ConfirmSaveBeforeQuit
-            | AppMode::ConfirmSaveBeforeNav => {
+            | AppMode::ConfirmSaveBeforeNav
+            | AppMode::ConfirmQuit => {
                 // In normal mode, show hint for quitting
                 self.set_status_message("Press q to quit • : for commands • ? for help");
             }
@@ -644,6 +643,7 @@ impl App {
                     return Some(ActionResult::Quit);
                 }
             }
+            AppMode::ConfirmQuit => return Some(ActionResult::Quit),
             AppMode::ConfirmSaveBeforeNav => {
                 // Save pending changes and then navigate
                 if let Err(e) = self.save_pending_edits_to_file() {
@@ -680,7 +680,7 @@ impl App {
     pub(super) fn handle_cancel_action(&mut self) {
         match self.mode {
             AppMode::ConfirmFileCreate => self.cancel_file_create(),
-            AppMode::ConfirmSaveBeforeQuit => {
+            AppMode::ConfirmSaveBeforeQuit | AppMode::ConfirmQuit => {
                 self.leave_dialog();
                 self.status_message = Some("Quit cancelled".to_string());
             }
@@ -691,6 +691,19 @@ impl App {
             }
             _ => self.exit_current_mode(),
         }
+    }
+
+    /// Quit, unless there are unsaved edits to ask about or `confirm_quit`
+    /// asks first.
+    pub(super) fn request_quit(&mut self) -> ActionResult {
+        if self.has_unsaved_changes() {
+            self.ask(AppMode::ConfirmSaveBeforeQuit);
+        } else if self.config.ui.confirm_quit {
+            self.ask(AppMode::ConfirmQuit);
+        } else {
+            return ActionResult::Quit;
+        }
+        ActionResult::Continue
     }
 
     /// Open a dialog over the current mode.
@@ -718,6 +731,8 @@ impl App {
     /// Handle discard and quit action (quit without saving)
     pub(super) fn handle_discard_and_quit(&mut self) -> Option<ActionResult> {
         match self.mode {
+            // A second `q` quits.
+            AppMode::ConfirmQuit => Some(ActionResult::Quit),
             AppMode::ConfirmSaveBeforeQuit => {
                 // Discard changes and quit
                 self.discard_pending_edits();

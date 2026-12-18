@@ -164,7 +164,7 @@ fn add_normal_mode(kb: &mut Keybindings) {
     // Application
     bind(kb, Normal, "q", Quit);
     // Raw mode turns Ctrl+C into an ordinary key, so without this it did
-    // nothing at all. Quit still asks first when there are unsaved edits.
+    // nothing at all. Quit still asks first about unsaved edits, or with confirm_quit.
     // Every mode binds it: where `q` quits it quits, and where text is
     // typed or a question asked it cancels, as Escape does.
     bind(kb, Normal, "Ctrl+c", Quit);

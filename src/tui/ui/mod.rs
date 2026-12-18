@@ -13,8 +13,8 @@ use crate::tui::interactive::{ElementId, Pictures};
 use crate::tui::theme::Theme;
 use popups::{
     render_command_palette, render_file_create_confirm, render_file_picker, render_help_popup,
-    render_link_picker, render_save_before_nav_confirm, render_save_before_quit_confirm,
-    render_settings, render_theme_picker,
+    render_link_picker, render_quit_confirm, render_save_before_nav_confirm,
+    render_save_before_quit_confirm, render_settings, render_theme_picker,
 };
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
@@ -189,6 +189,10 @@ pub fn render(frame: &mut Frame, app: &mut App) {
     // Render save before quit confirmation dialog
     if matches!(app.mode, AppMode::ConfirmSaveBeforeQuit) {
         render_save_before_quit_confirm(frame, app.pending_edits.len(), &app.theme, &mut targets);
+    }
+
+    if matches!(app.mode, AppMode::ConfirmQuit) {
+        render_quit_confirm(frame, &app.theme, &mut targets);
     }
 
     // Render save before navigate confirmation dialog

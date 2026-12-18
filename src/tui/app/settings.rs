@@ -10,16 +10,18 @@ pub enum Setting {
     OutlineWidth,
     RememberWidth,
     HeadingMarkers,
+    ConfirmQuit,
     Theme,
 }
 
 impl Setting {
     /// Every setting, in the order the panel lists them.
-    pub const ALL: [Setting; 5] = [
+    pub const ALL: [Setting; 6] = [
         Setting::OutlineSide,
         Setting::OutlineWidth,
         Setting::RememberWidth,
         Setting::HeadingMarkers,
+        Setting::ConfirmQuit,
         Setting::Theme,
     ];
 
@@ -29,6 +31,7 @@ impl Setting {
             Setting::OutlineWidth => "Outline width",
             Setting::RememberWidth => "Remember width",
             Setting::HeadingMarkers => "Heading markers",
+            Setting::ConfirmQuit => "Confirm quit",
             Setting::Theme => "Theme",
         }
     }
@@ -40,6 +43,7 @@ impl Setting {
             Setting::OutlineWidth => "Share of the screen, 10% to 80%",
             Setting::RememberWidth => "Save the width when a drag or [ / ] changes it",
             Setting::HeadingMarkers => "The # level markers in the outline",
+            Setting::ConfirmQuit => "Ask before q quits",
             Setting::Theme => "Opens the theme picker",
         }
     }
@@ -93,6 +97,7 @@ impl App {
             Setting::OutlineWidth => format!("{}%", self.outline_width),
             Setting::RememberWidth => on_off(self.config.ui.remember_outline_width),
             Setting::HeadingMarkers => on_off(self.show_heading_markers),
+            Setting::ConfirmQuit => on_off(self.config.ui.confirm_quit),
             Setting::Theme => self.current_theme.display_name().to_string(),
         }
     }
@@ -115,6 +120,10 @@ impl App {
             Setting::RememberWidth => {
                 let ui = &mut self.config.ui;
                 ui.remember_outline_width = !ui.remember_outline_width;
+            }
+            Setting::ConfirmQuit => {
+                let ui = &mut self.config.ui;
+                ui.confirm_quit = !ui.confirm_quit;
             }
             Setting::HeadingMarkers => {
                 self.show_heading_markers = !self.show_heading_markers;
@@ -233,6 +242,45 @@ mod tests {
         assert_eq!(loaded.ui.outline_width, 35);
         assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
         assert_eq!(app.overlay, Some(Overlay::Settings), "still open");
+    }
+
+    /// With `confirm_quit`, `q` asks first: `n` stays, a second `q` or `y`
+    /// quits. The panel's row turns it on and saves it.
+    #[test]
+    fn confirm_quit_asks_before_q_quits() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        let mut app = app_with_config(&path);
+        let key = |app: &mut App, code| {
+            let action = app.get_action_for_key(code, KeyModifiers::NONE).unwrap();
+            app.execute_action(action)
+        };
+        assert!(matches!(
+            key(&mut app, KeyCode::Char('q')),
+            ActionResult::Quit
+        ));
+
+        app.toggle_settings();
+        select(&mut app, Setting::ConfirmQuit);
+        let _ = app.execute_action(Action::SettingsIncrease);
+        assert!(Config::load_from_path(&path).ui.confirm_quit);
+        app.toggle_settings();
+
+        assert!(matches!(
+            key(&mut app, KeyCode::Char('q')),
+            ActionResult::Continue
+        ));
+        assert_eq!(app.mode, AppMode::ConfirmQuit);
+        let _ = key(&mut app, KeyCode::Char('n'));
+        assert_eq!(app.mode, AppMode::Normal);
+        for answer in [KeyCode::Char('q'), KeyCode::Char('y'), KeyCode::Enter] {
+            let _ = key(&mut app, KeyCode::Char('q'));
+            assert!(
+                matches!(key(&mut app, answer), ActionResult::Quit),
+                "{answer:?}"
+            );
+            app.mode = AppMode::Normal;
+        }
     }
 
     /// The theme row opens the picker, which saves only on Enter and goes

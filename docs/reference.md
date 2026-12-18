@@ -241,7 +241,7 @@ From the command palette: `:tabnew`, `:tabclose`, `:tabn` and `:tabp`.
 |-----|--------|
 | `:` | Command palette |
 | `t` | Choose a theme, previewed live |
-| `S` | Settings: outline side and width, heading markers, theme |
+| `S` | Settings: outline side and width, heading markers, confirm quit, theme |
 | `r` | Show the markdown source |
 | `M` | Release the mouse, so it selects text |
 | `e` | Open the file in `$VISUAL` or `$EDITOR` |
@@ -567,6 +567,7 @@ code_theme = "auto"             # follows the theme; or a syntect theme name
 outline_width = 30              # percent of the screen, 10 to 80
 outline_side = "left"           # "left" or "right" of the content
 remember_outline_width = false  # save the width when a drag or [ / ] changes it
+confirm_quit = false            # ask before q quits
 outline_heading_markers = true  # the # markers in the outline
 outline_popup = false           # the outline as a popup over the whole document
 tree_style = "compact"          # "compact" or "spaced", for --tree

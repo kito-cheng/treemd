@@ -124,6 +124,7 @@ pub enum AppMode {
     CommandPalette,        // Fuzzy-searchable command palette
     ConfirmSaveBeforeQuit, // Prompt to save unsaved changes before quitting
     ConfirmSaveBeforeNav,  // Prompt to save unsaved changes before navigating
+    ConfirmQuit,           // Ask before quitting, with confirm_quit
     FilePicker,            // File picker modal for switching files
 }
 
