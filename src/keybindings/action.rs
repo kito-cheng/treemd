@@ -151,6 +151,8 @@ pub enum Action {
     ToggleThemePicker,
     /// Apply selected theme (in theme picker)
     ApplyTheme,
+    /// Open the settings panel, or close it when open
+    OpenSettings,
 
     // === Clipboard ===
     /// Copy current section content
@@ -231,6 +233,16 @@ pub enum Action {
     ThemePickerNext,
     /// Move to previous theme in picker
     ThemePickerPrevious,
+
+    // === Settings ===
+    /// Move to the next setting
+    SettingsNext,
+    /// Move to the previous setting
+    SettingsPrevious,
+    /// Change the selected setting one step back
+    SettingsDecrease,
+    /// Change the selected setting one step on, or open it
+    SettingsIncrease,
 
     // === Search Input ===
     /// Delete last character in search
@@ -343,6 +355,7 @@ impl Action {
             Action::ToggleHelp => "Toggle help",
             Action::ToggleThemePicker => "Open theme picker",
             Action::ApplyTheme => "Apply selected theme",
+            Action::OpenSettings => "Open settings",
 
             // Clipboard
             Action::CopyContent => "Copy content",
@@ -401,6 +414,12 @@ impl Action {
             // Theme picker
             Action::ThemePickerNext => "Next theme",
             Action::ThemePickerPrevious => "Previous theme",
+
+            // Settings
+            Action::SettingsNext => "Next setting",
+            Action::SettingsPrevious => "Previous setting",
+            Action::SettingsDecrease => "Change the setting back",
+            Action::SettingsIncrease => "Change the setting",
 
             // Search
             Action::SearchBackspace => "Delete character",
@@ -491,7 +510,8 @@ impl Action {
             | Action::ToggleMouseCapture
             | Action::ToggleHelp
             | Action::ToggleThemePicker
-            | Action::ApplyTheme => "View",
+            | Action::ApplyTheme
+            | Action::OpenSettings => "View",
 
             Action::CopyContent | Action::CopyAnchor => "Clipboard",
 
@@ -535,6 +555,11 @@ impl Action {
             Action::HelpScrollDown | Action::HelpScrollUp => "Help",
 
             Action::ThemePickerNext | Action::ThemePickerPrevious => "Theme Picker",
+
+            Action::SettingsNext
+            | Action::SettingsPrevious
+            | Action::SettingsDecrease
+            | Action::SettingsIncrease => "Settings",
 
             Action::SearchBackspace | Action::NextMatch | Action::PrevMatch => "Search",
 

@@ -354,6 +354,68 @@ pub fn render_theme_picker(frame: &mut Frame, app: &App, area: Rect, targets: &m
     frame.render_widget(popup_note(theme, about), about_area);
 }
 
+/// Render the settings panel: each setting and its value, and under them
+/// what the selected one does. A change is made and saved at once.
+pub fn render_settings(frame: &mut Frame, app: &App, area: Rect, targets: &mut Targets) {
+    use crate::tui::app::Setting;
+
+    let theme = &app.theme;
+    let label_width = Setting::ALL
+        .iter()
+        .map(|setting| setting.label().len())
+        .max()
+        .unwrap_or(0);
+    let items: Vec<ListItem> = Setting::ALL
+        .iter()
+        .map(|&setting| {
+            ListItem::new(Line::from(vec![
+                Span::raw(format!("{:<label_width$}  ", setting.label())),
+                Span::styled(
+                    app.setting_value(setting),
+                    Style::default().fg(theme.modal_key_fg()),
+                ),
+            ]))
+        })
+        .collect();
+
+    // As wide as the longest description, so it does not change size as
+    // the selection moves.
+    let about_width = Setting::ALL
+        .iter()
+        .map(|setting| setting.about().len())
+        .max()
+        .unwrap_or(0);
+    let height = (Setting::ALL.len() as u16 + 4).min(area.height);
+    let width = (label_width as u16 + 24)
+        .max(about_width as u16 + 4)
+        .min(area.width);
+    let popup_area = Rect::new(
+        area.x + area.width.saturating_sub(width) / 2,
+        area.y + area.height.saturating_sub(height) / 2,
+        width,
+        height,
+    );
+    targets.popup(popup_area);
+    let inner = popup_frame(
+        frame,
+        theme,
+        popup_area,
+        popup_title(theme, "Settings", None),
+    );
+
+    let [list_area, _, about_area] = Layout::vertical([
+        Constraint::Min(1),
+        Constraint::Length(1),
+        Constraint::Length(1),
+    ])
+    .areas(inner);
+    let mut state = ListState::default().with_selected(Some(app.settings_selected));
+    frame.render_stateful_widget(popup_list(theme, items), list_area, &mut state);
+    targets.rows(list_area, state.offset(), Setting::ALL.len());
+    let about = app.selected_setting().about().to_string();
+    frame.render_widget(popup_note(theme, about), about_area);
+}
+
 /// Render the cell edit overlay for table editing
 pub fn render_cell_edit_overlay(frame: &mut Frame, app: &App, area: Rect, targets: &mut Targets) {
     let theme = &app.theme;

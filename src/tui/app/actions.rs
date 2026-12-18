@@ -13,6 +13,7 @@ impl App {
         match self.overlay {
             Some(Overlay::Help) => return KeybindingMode::Help,
             Some(Overlay::ThemePicker) => return KeybindingMode::ThemePicker,
+            Some(Overlay::Settings) => return KeybindingMode::Settings,
             None => {}
         }
 
@@ -379,6 +380,7 @@ impl App {
             ToggleHelp => self.toggle_help(),
             ToggleThemePicker => self.toggle_theme_picker(),
             ApplyTheme => self.apply_selected_theme(),
+            OpenSettings => self.toggle_settings(),
 
             // === Clipboard ===
             CopyContent => self.copy_content(),
@@ -523,6 +525,12 @@ impl App {
             // === Theme Picker Navigation ===
             ThemePickerNext => self.theme_picker_next(),
             ThemePickerPrevious => self.theme_picker_previous(),
+
+            // === Settings ===
+            SettingsNext => self.step_settings(1),
+            SettingsPrevious => self.step_settings(-1),
+            SettingsDecrease => return self.change_setting(false),
+            SettingsIncrease => return self.change_setting(true),
 
             // === Search Input ===
             SearchBackspace => self.text_input_backspace(),

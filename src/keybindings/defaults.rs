@@ -17,6 +17,7 @@ pub fn default_keybindings() -> Keybindings {
 
     // Theme picker mode
     add_theme_picker_mode(&mut kb);
+    add_settings_mode(&mut kb);
 
     // Interactive mode
     add_interactive_mode(&mut kb);
@@ -127,6 +128,7 @@ fn add_normal_mode(kb: &mut Keybindings) {
     bind(kb, Normal, "r", ToggleRawSource);
     bind(kb, Normal, "M", ToggleMouseCapture);
     bind(kb, Normal, "t", ToggleThemePicker);
+    bind(kb, Normal, "S", OpenSettings);
     bind(kb, Normal, "?", ToggleHelp);
 
     // Clipboard
@@ -220,6 +222,28 @@ fn add_theme_picker_mode(kb: &mut Keybindings) {
     // q cancels, putting the theme back, as Esc does
     bind(kb, ThemePicker, "q", ToggleThemePicker);
     bind(kb, ThemePicker, "Ctrl+c", ToggleThemePicker);
+}
+
+fn add_settings_mode(kb: &mut Keybindings) {
+    use Action::*;
+    use KeybindingMode::Settings;
+
+    bind(kb, Settings, "j", SettingsNext);
+    bind(kb, Settings, "Down", SettingsNext);
+    bind(kb, Settings, "k", SettingsPrevious);
+    bind(kb, Settings, "Up", SettingsPrevious);
+    bind(kb, Settings, "h", SettingsDecrease);
+    bind(kb, Settings, "Left", SettingsDecrease);
+    bind(kb, Settings, "l", SettingsIncrease);
+    bind(kb, Settings, "Right", SettingsIncrease);
+    bind(kb, Settings, "Enter", SettingsIncrease);
+    bind(kb, Settings, "Space", SettingsIncrease);
+
+    // Every change is already saved, so each of these only closes it.
+    bind(kb, Settings, "Escape", OpenSettings);
+    bind(kb, Settings, "q", OpenSettings);
+    bind(kb, Settings, "S", OpenSettings);
+    bind(kb, Settings, "Ctrl+c", OpenSettings);
 }
 
 fn add_interactive_mode(kb: &mut Keybindings) {

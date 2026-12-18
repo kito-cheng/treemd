@@ -44,6 +44,8 @@ pub enum KeybindingMode {
     Help,
     /// Theme picker is shown
     ThemePicker,
+    /// Settings panel is shown
+    Settings,
     /// Interactive element navigation
     Interactive,
     /// Table cell navigation within interactive mode
@@ -79,6 +81,7 @@ impl KeybindingMode {
             KeybindingMode::Normal => "Normal",
             KeybindingMode::Help => "Help",
             KeybindingMode::ThemePicker => "Theme Picker",
+            KeybindingMode::Settings => "Settings",
             KeybindingMode::Interactive => "Interactive",
             KeybindingMode::InteractiveTable => "Table Navigation",
             KeybindingMode::TextSelection => "Text Selection",
@@ -594,6 +597,7 @@ mod tests {
             KeybindingMode::Normal,
             KeybindingMode::Help,
             KeybindingMode::ThemePicker,
+            KeybindingMode::Settings,
             KeybindingMode::Interactive,
             KeybindingMode::InteractiveTable,
             KeybindingMode::LinkFollow,

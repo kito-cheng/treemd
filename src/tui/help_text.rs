@@ -292,6 +292,7 @@ pub const HELP_LINES: &[HelpLine] = &[
     blank(),
     section("View"),
     keybinding(Normal, &[ToggleThemePicker], "Choose a theme"),
+    keybinding(Normal, &[OpenSettings], "Settings"),
     keybinding(Normal, &[ToggleRawSource], "Markdown source"),
     keybinding(Normal, &[ToggleMouseCapture], "Mouse selects text"),
     keybinding(Normal, &[OpenCommandPalette], "Command palette"),
