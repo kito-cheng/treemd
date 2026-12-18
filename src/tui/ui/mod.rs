@@ -201,33 +201,178 @@ pub fn render(frame: &mut Frame, app: &mut App) {
     app.targets = targets;
 }
 
-/// The top row: the app and the document on the left, its size on the right.
-fn render_title_bar(frame: &mut Frame, app: &App, area: Rect) {
+/// Where the parts of the title row go, in columns from its left edge.
+#[derive(Debug, Default, PartialEq)]
+pub(crate) struct TabStrip {
+    /// Each tab shown: its index, its label as drawn, and its first column
+    /// and width.
+    pub(crate) tabs: Vec<(usize, String, u16, u16)>,
+    /// The columns of the arrows that scroll the tabs, when they do not
+    /// all fit, and whether each has tabs to scroll to.
+    pub(crate) arrows: Option<((u16, bool), (u16, bool))>,
+    /// The column of the `+` that opens a new tab.
+    pub(crate) new_tab: u16,
+    /// Whether there is room for the heading count.
+    pub(crate) count: bool,
+}
+
+/// The app's name, at the left of the title row.
+const BRAND: &str = " treemd ";
+/// Columns of the `+`, and of each scroll arrow.
+const NEW_TAB_WIDTH: u16 = 3;
+const ARROW_WIDTH: u16 = 2;
+
+/// Lay the title row out: the tabs from `scroll` on, as many as fit in
+/// `width` columns. `scroll` is moved so the active tab shows when
+/// `follow`, and so no room is left empty past the last tab.
+pub(crate) fn lay_out_tab_strip(
+    labels: &[String],
+    active: usize,
+    scroll: &mut usize,
+    follow: bool,
+    width: u16,
+    count_width: u16,
+) -> TabStrip {
+    use unicode_width::UnicodeWidthStr;
+
+    let brand = BRAND.width() as u16;
+    let widths: Vec<u16> = labels.iter().map(|l| l.width() as u16 + 2).collect();
+    let all: u16 = widths.iter().sum();
+    let mut strip = TabStrip::default();
+
+    if brand + all + NEW_TAB_WIDTH <= width {
+        *scroll = 0;
+        let mut x = brand;
+        for (index, label) in labels.iter().enumerate() {
+            strip.tabs.push((index, label.clone(), x, widths[index]));
+            x += widths[index];
+        }
+        strip.new_tab = x;
+        strip.count = x + NEW_TAB_WIDTH + count_width <= width;
+        return strip;
+    }
+
+    // Too many to fit: arrows at either end of the tabs, which scroll.
+    let room = width.saturating_sub(brand + 2 * ARROW_WIDTH + NEW_TAB_WIDTH);
+    let fits = |from: usize, to: usize| widths[from..=to].iter().sum::<u16>() <= room;
+    let last = labels.len().saturating_sub(1);
+    let fewest = (0..=last).find(|&from| fits(from, last)).unwrap_or(last);
+    if follow {
+        if active < *scroll {
+            *scroll = active;
+        }
+        while *scroll < active && !fits(*scroll, active) {
+            *scroll += 1;
+        }
+    }
+    *scroll = (*scroll).min(fewest);
+
+    let mut x = brand + ARROW_WIDTH;
+    let mut shown_to = *scroll;
+    for index in *scroll..labels.len() {
+        let used = x - brand - ARROW_WIDTH;
+        if used + widths[index] > room {
+            if index == *scroll {
+                // One tab wider than the room: its name is cut.
+                let label = util::truncate_with_ellipsis(
+                    &labels[index],
+                    usize::from(room.saturating_sub(2)),
+                );
+                strip.tabs.push((index, label, x, room));
+                shown_to = index;
+            }
+            break;
+        }
+        strip
+            .tabs
+            .push((index, labels[index].clone(), x, widths[index]));
+        x += widths[index];
+        shown_to = index;
+    }
+    let right = brand + ARROW_WIDTH + room;
+    strip.arrows = Some(((brand, *scroll > 0), (right, shown_to < last)));
+    strip.new_tab = right + ARROW_WIDTH;
+    strip
+}
+
+/// The top row: the app's name, a tab for each open document, a `+` for a
+/// new one, and the document's size on the right when there is room.
+fn render_title_bar(frame: &mut Frame, app: &mut App, area: Rect) {
+    let count = app.document.headings.len();
+    let count_text = format!("{count} heading{} ", if count == 1 { "" } else { "s" });
+    let labels = app.tab_labels();
+    let mut scroll = app.tab_scroll;
+    let strip = lay_out_tab_strip(
+        &labels,
+        app.active_tab(),
+        &mut scroll,
+        std::mem::take(&mut app.tab_follow),
+        area.width,
+        unicode_width::UnicodeWidthStr::width(count_text.as_str()) as u16,
+    );
+    app.tab_scroll = scroll;
+
     let theme = &app.theme;
     let muted = Style::default().fg(theme.help_desc_fg);
-    let left = Line::from(vec![
+    let put = |frame: &mut Frame, x: u16, width: u16, span: Span| {
+        let cell = Rect {
+            x: area.x + x,
+            width: width.min(area.width.saturating_sub(x)),
+            ..area
+        };
+        frame.render_widget(Paragraph::new(Line::from(span)), cell);
+    };
+
+    put(
+        frame,
+        0,
+        BRAND.len() as u16,
         Span::styled(
-            " treemd",
+            BRAND,
             Style::default()
                 .fg(theme.title_bar_fg)
                 .add_modifier(Modifier::BOLD),
         ),
-        Span::styled("  ", muted),
-        Span::styled(
-            app.filename.clone(),
-            Style::default()
-                .fg(theme.bold_fg)
-                .add_modifier(Modifier::BOLD),
-        ),
-    ]);
-    let count = app.document.headings.len();
-    let right = Line::from(Span::styled(
-        format!("{count} heading{} ", if count == 1 { "" } else { "s" }),
-        muted,
-    ))
-    .right_aligned();
-    frame.render_widget(Paragraph::new(left), area);
-    frame.render_widget(Paragraph::new(right), area);
+    );
+    for (index, label, x, width) in &strip.tabs {
+        let style = if *index == app.active_tab() {
+            theme.chip_style(theme.border_focused)
+        } else {
+            Style::default().fg(theme.bold_fg)
+        };
+        put(frame, *x, *width, Span::styled(format!(" {label} "), style));
+    }
+    if let Some(((left, more_left), (right, more_right))) = strip.arrows {
+        let arrow = |more: bool| {
+            if more {
+                Style::default().fg(theme.bold_fg)
+            } else {
+                muted
+            }
+        };
+        put(
+            frame,
+            left,
+            ARROW_WIDTH,
+            Span::styled("<", arrow(more_left)),
+        );
+        put(
+            frame,
+            right,
+            ARROW_WIDTH,
+            Span::styled(" >", arrow(more_right)),
+        );
+    }
+    put(
+        frame,
+        strip.new_tab,
+        NEW_TAB_WIDTH,
+        Span::styled(" + ", muted),
+    );
+    if strip.count {
+        let right = Line::from(Span::styled(count_text, muted)).right_aligned();
+        frame.render_widget(Paragraph::new(right), area);
+    }
 }
 
 /// A pane's frame: rounded, its border in the focus color, and the focused
@@ -4461,5 +4606,44 @@ mod screen_tests {
         let screen = draw(&mut app, 80, 20).join("\n");
         assert_eq!(app.doc_search.matches.len(), 1);
         assert!(screen.contains("needle"), "{screen}");
+    }
+
+    #[test]
+    fn the_tab_strip_scrolls_to_the_active_tab_and_no_further() {
+        let labels: Vec<String> = (0..10).map(|i| format!("file{i}.md")).collect();
+        // " treemd " 8, two arrows 4, `+` 3: 35 columns leave 20, two tabs.
+        let mut scroll = 0;
+        let strip = lay_out_tab_strip(&labels, 0, &mut scroll, true, 35, 12);
+        assert_eq!(strip.tabs.len(), 2);
+        assert_eq!(strip.arrows, Some(((8, false), (30, true))));
+        assert!(!strip.count);
+
+        let strip = lay_out_tab_strip(&labels, 6, &mut scroll, true, 35, 12);
+        assert_eq!(scroll, 5);
+        assert_eq!(strip.tabs.last().unwrap().0, 6);
+
+        // Scrolled past the end, it comes back to show the last two.
+        scroll = 9;
+        let strip = lay_out_tab_strip(&labels, 0, &mut scroll, false, 35, 12);
+        assert_eq!(scroll, 8);
+        assert_eq!(strip.arrows, Some(((8, true), (30, false))));
+
+        // With room for all, no arrows, and the count when it fits too.
+        let strip = lay_out_tab_strip(&labels[..2], 0, &mut scroll, false, 80, 12);
+        assert_eq!(scroll, 0);
+        assert_eq!(strip.arrows, None);
+        assert_eq!(strip.new_tab, 8 + 20);
+        assert!(strip.count);
+    }
+
+    #[test]
+    fn the_title_row_is_a_tab_strip_even_with_one_tab() {
+        let mut app = app_with("# A\n\n# B\n");
+        let screen = draw(&mut app, 80, 10);
+        assert!(screen[0].starts_with(" treemd  t.md  + "), "{}", screen[0]);
+        assert!(screen[0].ends_with("2 headings "), "{}", screen[0]);
+        // Without room for both, the count goes first.
+        let screen = draw(&mut app, 20, 10);
+        assert_eq!(screen[0], " treemd  t.md  +    ");
     }
 }

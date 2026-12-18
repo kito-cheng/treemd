@@ -460,6 +460,27 @@ impl App {
                 self.scan_markdown_files();
             }
 
+            // === Tabs ===
+            NextTab => {
+                let count = self.take_count() as isize;
+                self.step_tab(count);
+            }
+            PreviousTab => {
+                let count = self.take_count() as isize;
+                self.step_tab(-count);
+            }
+            CloseTab => self.close_tab(),
+            OpenInNewTab => self.pick_into_new_tab(),
+            SelectTab1 => self.select_tab(0),
+            SelectTab2 => self.select_tab(1),
+            SelectTab3 => self.select_tab(2),
+            SelectTab4 => self.select_tab(3),
+            SelectTab5 => self.select_tab(4),
+            SelectTab6 => self.select_tab(5),
+            SelectTab7 => self.select_tab(6),
+            SelectTab8 => self.select_tab(7),
+            SelectTab9 => self.select_tab(8),
+
             // === Dialog Actions ===
             ConfirmAction => {
                 if let Some(result) = self.handle_confirm_action() {
@@ -816,6 +837,21 @@ impl App {
             }
             Some(PendingNavigation::OpenPicked(path)) => {
                 if let Err(e) = self.open_picked_file(path) {
+                    self.status_message = Some(format!("✗ {}", e));
+                }
+            }
+            Some(PendingNavigation::SwitchTab(index)) => {
+                if let Err(e) = self.switch_tab_now(index) {
+                    self.status_message = Some(format!("✗ {}", e));
+                }
+            }
+            Some(PendingNavigation::CloseTab) => {
+                if let Err(e) = self.close_tab_now() {
+                    self.status_message = Some(format!("✗ {}", e));
+                }
+            }
+            Some(PendingNavigation::NewTab(path)) => {
+                if let Err(e) = self.open_in_new_tab_now(path) {
                     self.status_message = Some(format!("✗ {}", e));
                 }
             }

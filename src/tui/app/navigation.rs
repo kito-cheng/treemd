@@ -48,8 +48,8 @@ pub(super) fn is_openable_url(url: &str) -> bool {
 /// document passed through, for as long as the session lasted.
 #[derive(Debug, Clone)]
 pub struct FileState {
-    path: PathBuf,
-    filename: String,
+    pub(super) path: PathBuf,
+    pub(super) filename: String,
     /// The text, kept only for a document that cannot be read again: one
     /// piped in, or fetched from a URL. A file is read when it is gone back
     /// to.

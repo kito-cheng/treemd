@@ -308,6 +308,30 @@ pub const PALETTE_COMMANDS: &[PaletteCommand] = &[
         "Go forward in navigation history",
         CommandAction::Dispatch(Action::GoForward),
     ),
+    PaletteCommand::new(
+        "New tab",
+        &["tabnew"],
+        "Open a file in a new tab",
+        CommandAction::Dispatch(Action::OpenInNewTab),
+    ),
+    PaletteCommand::new(
+        "Close tab",
+        &["tabclose", "tabc"],
+        "Close the tab on screen",
+        CommandAction::Dispatch(Action::CloseTab),
+    ),
+    PaletteCommand::new(
+        "Next tab",
+        &["tabnext", "tabn"],
+        "Show the next tab",
+        CommandAction::Dispatch(Action::NextTab),
+    ),
+    PaletteCommand::new(
+        "Previous tab",
+        &["tabprevious", "tabp"],
+        "Show the previous tab",
+        CommandAction::Dispatch(Action::PreviousTab),
+    ),
     // Editing comes last: most sessions only read.
     PaletteCommand::new(
         "Save changes",

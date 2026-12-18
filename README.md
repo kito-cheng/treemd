@@ -114,6 +114,15 @@ original stays open with edits pending. Undo them with `:u`, then run
 before merging. [Storage and recovery](docs/operations.md) covers crash
 recovery and concurrent editing.
 
+Several documents can be open at once, each in a tab named in the top row.
+`O` opens a file in a new tab, `}` and `{` go to the next and previous tab,
+`Alt+1` to `Alt+9` to a tab by number, and `x` closes one. `o` still opens a
+file in place of the one on screen. A file already open in a tab is shown
+there instead of opening twice. Each tab keeps its place, its folds, its
+bookmark and its own back and forward. Switching to a tab reads its file
+again; a search, a selection or interactive mode is left behind. Unsaved table
+edits are asked about first, as when you leave a file.
+
 Drag across the content to select text: the selection is clipped to the
 content pane, so the outline and borders never end up in the clipboard. Drag
 past the top or bottom to scroll while selecting. Releasing copies the text
@@ -204,6 +213,20 @@ existing selection before falling back to the section or element.
 
 In the file picker, `/` searches, `Backspace` goes up a directory and `h`
 shows hidden files.
+
+</details>
+
+<details>
+<summary><strong>Tabs</strong></summary>
+
+| Key | Action |
+|-----|--------|
+| `O` | Open a file in a new tab |
+| `}` / `{` | Next / previous tab |
+| `Alt+1`-`Alt+9` | Tab by number |
+| `x` | Close the tab (the last one stays; `q` quits) |
+
+From the command palette: `:tabnew`, `:tabclose`, `:tabn` and `:tabp`.
 
 </details>
 
