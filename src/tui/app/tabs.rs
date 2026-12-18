@@ -243,6 +243,13 @@ impl App {
         Ok(())
     }
 
+    /// Scroll the tabs in the title row by `step` tabs, without changing
+    /// the one on screen. The frame keeps it within the tabs there are.
+    pub(crate) fn scroll_tabs(&mut self, step: isize) {
+        self.tab_scroll = self.tab_scroll.saturating_add_signed(step);
+        self.tab_follow = false;
+    }
+
     /// Open the file picker; the file chosen opens in a new tab.
     pub fn pick_into_new_tab(&mut self) {
         self.leave_document_modes();

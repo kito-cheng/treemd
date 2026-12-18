@@ -291,6 +291,10 @@ opens at once.
 Controls act on the first click. A task's box ticks it. The arrow beside a
 heading, or a `<details>` summary, folds it. A key in the footer does what the
 key does, and an answer in a dialog gives it. A click beside a popup closes it.
+A tab in the top row shows that document, and `+` opens a file in a new tab
+(nothing is opened if you leave the picker with `Esc`). When the tabs do not
+fit, `<` and `>` at either end, or the wheel over the row, scroll them a tab
+at a time.
 
 The wheel scrolls the pane under the pointer. Drag across text to select and
 copy it on release; the selection is clamped to the content pane and scrolls

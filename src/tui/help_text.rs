@@ -347,6 +347,7 @@ pub const HELP_LINES: &[HelpLine] = &[
     HelpLine::Gesture("Drag text", "Select and copy; past the edge scrolls"),
     HelpLine::Gesture("Drag", "A scrollbar, or the border to resize"),
     HelpLine::Gesture("Wheel", "Scroll what is under it"),
+    HelpLine::Gesture("Click a tab", "Show it; + opens a new one"),
     blank(),
     section("View"),
     keybinding(Normal, &[ToggleThemePicker], "Choose a theme"),
