@@ -413,6 +413,12 @@ impl Default for UiConfig {
 const MIN_OUTLINE_PERCENT: u16 = 10;
 const MAX_OUTLINE_PERCENT: u16 = 80;
 
+/// `width` brought into the range a config file may hold, so that what is
+/// saved loads back without a warning.
+pub fn clamp_outline_width(width: u16) -> u16 {
+    width.clamp(MIN_OUTLINE_PERCENT, MAX_OUTLINE_PERCENT)
+}
+
 fn default_tree_style() -> String {
     "compact".to_string()
 }
@@ -508,7 +514,7 @@ impl Config {
     /// an action that does not exist is skipped with a warning. Read as part
     /// of the whole file, one such entry failed the parse, so every setting
     /// fell back to its default over a single misspelled action name.
-    fn load_from_path(path: &Path) -> Self {
+    pub(crate) fn load_from_path(path: &Path) -> Self {
         let unusable = |e: &dyn std::fmt::Display| {
             let warning = format!(
                 "could not use config {}: {} (using defaults; \
@@ -659,10 +665,7 @@ impl Config {
             warnings,
         );
 
-        let width = self
-            .ui
-            .outline_width
-            .clamp(MIN_OUTLINE_PERCENT, MAX_OUTLINE_PERCENT);
+        let width = clamp_outline_width(self.ui.outline_width);
         if width != self.ui.outline_width {
             warnings.push(format!(
                 "ui.outline_width: {} is not between {MIN_OUTLINE_PERCENT} and \
@@ -789,9 +792,9 @@ impl Config {
         self.save()
     }
 
-    /// Update outline width and save config
+    /// Update outline width, brought into 10..=80, and save config
     pub fn set_outline_width(&mut self, width: u16) -> Result<(), Box<dyn std::error::Error>> {
-        self.ui.outline_width = width;
+        self.ui.outline_width = clamp_outline_width(width);
         self.save()
     }
 
@@ -1328,6 +1331,25 @@ something_new = "kept"
         c.set_outline_width(40).unwrap();
         c.set_outline_width(30).unwrap();
         assert_eq!(Config::load_from_path(&path).ui.outline_width, 30);
+    }
+
+    /// A dragged width can be past 10..=80. Saved as it was, it was
+    /// clamped, with a warning, at every start after.
+    #[test]
+    fn a_saved_width_is_one_that_loads() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+
+        let mut c = Config::load_from_path(&path);
+        c.set_outline_width(95).unwrap();
+        let loaded = Config::load_from_path(&path);
+        assert_eq!(loaded.ui.outline_width, MAX_OUTLINE_PERCENT);
+        assert!(loaded.warnings.is_empty(), "{:?}", loaded.warnings);
+        c.set_outline_width(3).unwrap();
+        assert_eq!(
+            Config::load_from_path(&path).ui.outline_width,
+            MIN_OUTLINE_PERCENT
+        );
     }
 
     /// `ui = { ... }` was taken for a missing table and replaced.

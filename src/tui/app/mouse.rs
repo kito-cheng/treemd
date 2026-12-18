@@ -2000,6 +2000,20 @@ mod tests {
         assert_eq!(app.targets.area(Target::Divider).unwrap().x, 50);
     }
 
+    /// On a wide screen a drag goes past 10..=80%, which the config clamps
+    /// with a warning at every start. `:sw` saves the width it would load.
+    #[test]
+    fn a_dragged_width_is_saved_within_the_config_range() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        let mut app = app_with("# A\n");
+        app.config = crate::Config::load_from_path(&path);
+        app.outline_width = 95;
+        app.save_outline_width();
+        assert_eq!(app.outline_width, 80);
+        assert_eq!(crate::Config::load_from_path(&path).ui.outline_width, 80);
+    }
+
     /// Moving the pointer is not something to redraw the screen for,
     /// unless it comes to be over something, which the status bar names.
     #[test]

@@ -53,6 +53,10 @@ Thanks to [Kito Cheng](https://github.com/kito-cheng) for contributing remote im
 
 - If a syntax grammar fails to parse a line, treemd displays the original line as plain text.
 
+### Fixed
+
+- **A dragged outline width is saved within 10% to 80%.** Dragged past that range and saved with `:sw`, it was clamped, with a warning, at every later start
+
 ## [0.13.0] - 2026-12-12
 
 Text can now be selected and copied with the mouse or the keyboard, edits are safer when another program changes the file, and scripts get a versioned JSON contract. Two opt-in settings keep your place in a document and a recovery copy of unsaved table edits. Query selectors no longer see links in front matter, which is under Changed.
