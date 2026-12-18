@@ -88,9 +88,10 @@ them all, and `:` opens a command palette that finds any command by name.
 
 ## The TUI
 
-The outline is on the left and the selected section on the right. `Tab`
-switches between them. Move through the outline with `j`/`k` and fold with
-`Enter`, or hide it with `w` and read the content alone.
+The outline is on the left and the selected section on the right
+(`outline_side = "right"` swaps them). `Tab` switches between them. Move
+through the outline with `j`/`k` and fold with `Enter`, or hide it with `w`
+and read the content alone.
 
 With `outline_popup = true` the content takes the full width and shows the
 whole document, and `Tab` (or `w`) opens the outline as a popup in the
@@ -449,6 +450,7 @@ theme_light = "GitHubLight"     # the theme "auto" picks on a light background
 theme_dark = "OceanDark"        # ... on a dark one, or when the terminal does not say
 code_theme = "auto"             # follows the theme; or a syntect theme name
 outline_width = 30              # percent of the screen, 10 to 80
+outline_side = "left"           # "left" or "right" of the content
 outline_heading_markers = true  # the # markers in the outline
 outline_popup = false           # the outline as a popup over the whole document
 tree_style = "compact"          # "compact" or "spaced", for --tree

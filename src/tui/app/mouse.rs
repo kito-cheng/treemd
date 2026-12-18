@@ -616,7 +616,12 @@ impl App {
         if widest < MIN_OUTLINE_WIDTH {
             return;
         }
-        let columns = x.saturating_sub(outline.x).clamp(MIN_OUTLINE_WIDTH, widest);
+        let columns = if self.outline_on_right {
+            outline.right().saturating_sub(x)
+        } else {
+            x.saturating_sub(outline.x)
+        };
+        let columns = columns.clamp(MIN_OUTLINE_WIDTH, widest);
         let percent = (u32::from(columns) * 100 + u32::from(total) / 2) / u32::from(total);
         self.outline_width = (percent as u16).clamp(1, 99);
     }
@@ -1313,6 +1318,81 @@ mod tests {
         assert_eq!(app.outline_width, 50);
         draw(&mut app);
         assert_eq!(app.targets.area(Target::Divider).unwrap().x, 50);
+    }
+
+    /// With the outline on the right, the border is its left one, beside the
+    /// content's scrollbar, and the outline grows as it is dragged left.
+    #[test]
+    fn the_scrollbar_and_the_border_are_dragged_with_the_outline_on_the_right() {
+        let body: String = (0..200).map(|i| format!("line {i}\n\n")).collect();
+        let mut app = app_with(&format!("# A\n\n{body}"));
+        app.outline_on_right = true;
+        draw(&mut app);
+        let outline = app.targets.area(Target::Pane(Focus::Outline)).unwrap();
+        let bar = app.targets.area(Target::Scrollbar(Focus::Content)).unwrap();
+        assert_eq!(bar.x + 1, outline.x, "the scrollbar is beside the outline");
+        let border = app.targets.area(Target::Divider).unwrap();
+        assert_eq!((border.x, border.width), (outline.x, 1));
+
+        // The scrollbar still takes its own column.
+        let bottom = bar.bottom() - 1;
+        handle_mouse(
+            &mut app,
+            event(MouseEventKind::Down(MouseButton::Left), bar.x, bar.y),
+        );
+        handle_mouse(
+            &mut app,
+            event(MouseEventKind::Drag(MouseButton::Left), bar.x - 9, bottom),
+        );
+        assert_eq!(app.content_scroll, app.max_content_scroll());
+        handle_mouse(
+            &mut app,
+            event(MouseEventKind::Up(MouseButton::Left), bar.x - 9, bottom),
+        );
+        assert_eq!(app.outline_width, 30);
+
+        draw(&mut app);
+        let y = border.y + 2;
+        handle_mouse(
+            &mut app,
+            event(MouseEventKind::Down(MouseButton::Left), border.x, y),
+        );
+        handle_mouse(
+            &mut app,
+            event(MouseEventKind::Drag(MouseButton::Left), 50, y),
+        );
+        handle_mouse(
+            &mut app,
+            event(MouseEventKind::Up(MouseButton::Left), 50, y),
+        );
+        assert_eq!(app.outline_width, 50);
+        draw(&mut app);
+        assert_eq!(app.targets.area(Target::Divider).unwrap().x, 50);
+
+        // With no scrollbar, the content's border beside it is caught too.
+        let mut app = app_with("# A\n\nshort\n");
+        app.outline_on_right = true;
+        draw(&mut app);
+        let outline = app.targets.area(Target::Pane(Focus::Outline)).unwrap();
+        let border = app.targets.area(Target::Divider).unwrap();
+        assert_eq!((border.x, border.width), (outline.x - 1, 2));
+    }
+
+    /// `outline_side = "right"` puts the outline after the content.
+    #[test]
+    fn the_outline_can_be_on_the_right() {
+        let mut app = app_with("# Alpha\n\ntext\n\n# Beta\n");
+        app.outline_on_right = true;
+        let screen = draw(&mut app);
+        let outline = app.targets.area(Target::Pane(Focus::Outline)).unwrap();
+        let content = app.targets.area(Target::Pane(Focus::Content)).unwrap();
+        assert_eq!((content.x, content.right()), (0, outline.x));
+        assert_eq!(outline.right(), 100);
+        assert_eq!(outline.width, 30);
+        let (x, _) = find(&screen, "Outline");
+        assert!(x > outline.x, "{}", screen.join("\n"));
+        let (x, _) = find(&screen, "text");
+        assert!(x < content.right());
     }
 
     /// On a wide screen a drag goes past 10..=80%, which the config clamps

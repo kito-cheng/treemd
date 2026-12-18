@@ -256,6 +256,8 @@ pub struct App {
     /// and copied. Enabled at startup to match `main.rs`'s best-effort capture.
     pub mouse_capture: bool,
     pub outline_width: u16, // Percentage: 20, 30, or 40
+    /// Whether the outline is drawn on the right of the content.
+    pub outline_on_right: bool,
     /// Whether the config file had a custom (non-standard) outline width at startup.
     /// Used to protect power users' custom config values from being overwritten.
     /// Standard values are 20, 30, 40; anything else is considered custom.
@@ -588,6 +590,7 @@ impl App {
             narrow_tables: config.content.narrow_tables,
             mouse_capture: true,
             outline_width,
+            outline_on_right: config.outline_on_right(),
             config_has_custom_outline_width,
             bookmark_position: None,
             heading_keys,
