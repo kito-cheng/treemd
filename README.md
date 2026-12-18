@@ -33,6 +33,7 @@ lists architectures and verification commands.
 
 ```sh
 treemd README.md              # Open a local document
+treemd a.md b.md              # Open each document in a tab
 treemd .                      # Pick a file in this directory
 treemd github:rust-lang/rust  # Read a repository's README
 treemd --tree -n README.md    # Print the outline with line ranges
