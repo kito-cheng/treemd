@@ -104,6 +104,11 @@ pub struct UiConfig {
     #[serde(default = "default_outline_side")]
     pub outline_side: String,
 
+    /// Save the outline width whenever it changes, by a drag or `[`/`]`
+    /// (default: false)
+    #[serde(default)]
+    pub remember_outline_width: bool,
+
     /// Tree rendering style: "compact" (default, gapless) or "spaced"
     #[serde(default = "default_tree_style")]
     pub tree_style: String,
@@ -406,6 +411,7 @@ impl Default for UiConfig {
             code_theme: default_code_theme(),
             outline_width: default_outline_width(),
             outline_side: default_outline_side(),
+            remember_outline_width: false,
             tree_style: default_tree_style(),
             outline_heading_markers: default_outline_heading_markers(),
             outline_popup: false,

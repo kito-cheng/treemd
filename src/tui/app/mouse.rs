@@ -492,7 +492,11 @@ fn release(app: &mut App) -> (Option<Action>, bool) {
     }
     match app.drag.take() {
         Some((Target::Divider, _)) => {
-            app.set_status_message(&format!("Width: {}% | :sw to save", app.outline_width));
+            if app.config.ui.remember_outline_width {
+                app.save_outline_width();
+            } else {
+                app.set_status_message(&format!("Width: {}% | :sw to save", app.outline_width));
+            }
             (None, true)
         }
         Some(_) => (None, true),
@@ -2061,6 +2065,70 @@ mod tests {
         let outline = app.targets.area(Target::Pane(Focus::Outline)).unwrap();
         let border = app.targets.area(Target::Divider).unwrap();
         assert_eq!((border.x, border.width), (outline.x - 1, 2));
+    }
+
+    /// With `remember_outline_width`, letting go of the border saves the
+    /// width, and so do `[` and `]`, even over a custom width in the file.
+    #[test]
+    fn a_remembered_width_is_saved_when_it_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.toml");
+        std::fs::write(
+            &path,
+            "[ui]\noutline_width = 25\nremember_outline_width = true\n",
+        )
+        .unwrap();
+        let mut app = App::new(
+            crate::parser::parse_markdown("# A\n\ntext\n"),
+            "t.md".into(),
+            std::path::PathBuf::from("t.md"),
+            crate::Config::load_from_path(&path),
+            ColorMode::Rgb,
+            false,
+        );
+        let saved = || crate::Config::load_from_path(&path).ui.outline_width;
+
+        let _ = app.execute_action(Action::OutlineWidthIncrease);
+        assert_eq!((app.outline_width, saved()), (40, 40));
+        assert!(app.status_message.as_deref().unwrap().contains("saved"));
+
+        draw(&mut app);
+        let border = app.targets.area(Target::Divider).unwrap();
+        let y = border.y + 2;
+        handle_mouse(
+            &mut app,
+            event(MouseEventKind::Down(MouseButton::Left), border.x, y),
+        );
+        handle_mouse(
+            &mut app,
+            event(MouseEventKind::Drag(MouseButton::Left), 45, y),
+        );
+        assert_eq!(saved(), 40, "not before the button comes up");
+        handle_mouse(
+            &mut app,
+            event(MouseEventKind::Up(MouseButton::Left), 45, y),
+        );
+        assert_eq!((app.outline_width, saved()), (45, 45));
+        assert!(app.status_message.as_deref().unwrap().contains("saved"));
+
+        // Without it, a drag is only for this run.
+        std::fs::write(&path, "[ui]\noutline_width = 30\n").unwrap();
+        app.config = crate::Config::load_from_path(&path);
+        draw(&mut app);
+        let border = app.targets.area(Target::Divider).unwrap();
+        handle_mouse(
+            &mut app,
+            event(MouseEventKind::Down(MouseButton::Left), border.x, y),
+        );
+        handle_mouse(
+            &mut app,
+            event(MouseEventKind::Drag(MouseButton::Left), 35, y),
+        );
+        handle_mouse(
+            &mut app,
+            event(MouseEventKind::Up(MouseButton::Left), 35, y),
+        );
+        assert_eq!((app.outline_width, saved()), (35, 30));
     }
 
     /// `outline_side = "right"` puts the outline after the content.
