@@ -14,7 +14,7 @@ use crate::tui::theme::Theme;
 use popups::{
     render_command_palette, render_file_create_confirm, render_file_picker, render_help_popup,
     render_link_picker, render_save_before_nav_confirm, render_save_before_quit_confirm,
-    render_save_width_confirm, render_theme_picker,
+    render_theme_picker,
 };
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
@@ -166,11 +166,6 @@ pub fn render(frame: &mut Frame, app: &mut App) {
         && let Some(message) = &app.pending_file_create_message
     {
         render_file_create_confirm(frame, message, &app.theme, &mut targets);
-    }
-
-    // Render save width confirmation dialog
-    if matches!(app.mode, AppMode::ConfirmSaveWidth) {
-        render_save_width_confirm(frame, app.outline_width, &app.theme, &mut targets);
     }
 
     // Render save before quit confirmation dialog

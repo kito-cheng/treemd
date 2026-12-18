@@ -652,20 +652,7 @@ impl App {
                 ActionResult::Continue
             }
             CommandAction::SaveWidth => {
-                match self.config.set_outline_width(self.outline_width) {
-                    Ok(_) => {
-                        self.config_has_custom_outline_width = self.outline_width != 20
-                            && self.outline_width != 30
-                            && self.outline_width != 40;
-                        self.set_status_message(&format!(
-                            "\u{2713} Width {}% saved to config",
-                            self.outline_width
-                        ));
-                    }
-                    Err(e) => {
-                        self.set_status_message(&format!("\u{2717} Failed to save: {}", e));
-                    }
-                }
+                self.save_outline_width();
                 ActionResult::Continue
             }
             CommandAction::ToggleOutline => {
