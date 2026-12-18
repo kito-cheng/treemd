@@ -218,6 +218,7 @@ You can pause or close the viewer while it loads.
 |-----|--------|
 | `:` | Command palette |
 | `t` | Choose a theme, previewed live |
+| `S` | Settings: outline side and width, heading markers, theme |
 | `r` | Show the markdown source |
 | `M` | Release the mouse, so it selects text |
 | `e` | Open the file in `$VISUAL` or `$EDITOR` |
@@ -231,8 +232,8 @@ In a tall enough terminal, the palette shows an example command and its
 normal-mode shortcut when available. Try typing `:open` to see the binding
 for the file picker.
 
-`Esc` backs out of a search or mode. In help and the pickers, `q` closes them
-instead of quitting.
+`Esc` backs out of a search or mode. In help, the pickers and the settings
+panel, `q` closes them instead of quitting.
 
 </details>
 
@@ -513,7 +514,10 @@ trust_piped_documents = true
 ## Configuration
 
 treemd reads a TOML file, and writes it when you change the theme or the outline
-width in the TUI, keeping your comments:
+width in the TUI, keeping your comments. `S` opens a panel of the settings most
+often changed: the outline's side and width, whether to remember the width,
+the heading markers, and the theme. `j`/`k` move, `h`/`l` or `Enter` change, and
+each change is saved at once.
 
 | Platform | Location |
 |----------|----------|

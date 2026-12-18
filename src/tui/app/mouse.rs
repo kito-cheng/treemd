@@ -584,6 +584,11 @@ impl App {
             self.step_theme_picker(index as isize - self.theme_picker_selected as isize);
             return (selected || eager).then_some(Action::ApplyTheme);
         }
+        if self.overlay == Some(Overlay::Settings) {
+            let selected = self.settings_selected == index;
+            self.settings_selected = index.min(Setting::ALL.len() - 1);
+            return (selected || eager).then_some(Action::SettingsIncrease);
+        }
         let (selected, enter) = match self.mode {
             AppMode::LinkFollow => (&mut self.link_picker.selected, Action::FollowLink),
             AppMode::FilePicker => (&mut self.file_picker.selected, Action::FollowLink),
@@ -1959,6 +1964,29 @@ mod tests {
         click_at(&mut app, 0, 1);
         assert_eq!(app.overlay, None);
         assert_eq!(app.current_theme, before);
+    }
+
+    /// The settings panel lists each setting with its value; a click
+    /// selects a row and a second one changes it.
+    #[test]
+    fn a_click_changes_a_setting() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = app_with("# A\n\ntext\n");
+        app.config = crate::Config::load_from_path(&dir.path().join("config.toml"));
+        let _ = app.execute_action(Action::OpenSettings);
+        let screen = draw(&mut app);
+        let (_, y) = find(&screen, "Outline side");
+        assert!(screen[y as usize].contains("left"), "{}", screen.join("\n"));
+        assert!(screen.iter().any(|row| row.contains("Which side")));
+        assert!(screen[29].contains("close"), "{}", screen[29]);
+
+        click(&mut app, "Heading markers");
+        assert!(app.show_heading_markers, "selected, not changed");
+        click(&mut app, "Heading markers");
+        assert!(!app.show_heading_markers);
+        let screen = draw(&mut app);
+        let (_, y) = find(&screen, "Heading markers");
+        assert!(screen[y as usize].contains("off"));
     }
 
     /// The scrollbar is dragged to scroll, and the border between the panes

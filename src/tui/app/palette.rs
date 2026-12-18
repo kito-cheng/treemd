@@ -245,6 +245,12 @@ pub const PALETTE_COMMANDS: &[PaletteCommand] = &[
         CommandAction::Dispatch(Action::ToggleThemePicker),
     ),
     PaletteCommand::new(
+        "Settings",
+        &["settings", "preferences"],
+        "Outline side and width, heading markers, theme",
+        CommandAction::Dispatch(Action::OpenSettings),
+    ),
+    PaletteCommand::new(
         "Search content",
         &["/", "find", "search"],
         "Search the document content",

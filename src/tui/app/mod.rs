@@ -38,6 +38,7 @@ mod palette;
 mod search;
 mod selection;
 mod session;
+mod settings;
 mod tools;
 pub(crate) use inspect::{Inspector, Panel};
 pub(crate) use tools::{Preview as ToolPreview, Tool, Tools};
@@ -53,6 +54,7 @@ use navigation::link_root_for;
 pub use navigation::{FileState, LinkPickerState};
 pub use palette::{CommandPaletteState, PALETTE_COMMANDS};
 pub use search::DocSearchState;
+pub use settings::Setting;
 
 /// Which heading this is, in a way that survives a reload: its text, and how
 /// many headings before it have the same text.
@@ -151,6 +153,7 @@ impl OutlineSearch {
 pub enum Overlay {
     Help,
     ThemePicker,
+    Settings,
 }
 
 /// Type of pending navigation when user has unsaved changes
@@ -281,7 +284,12 @@ pub struct App {
     pub theme: Theme,
     pub theme_picker_selected: usize,
     pub theme_picker_original: Option<ThemeName>, // Original theme before picker opened (for cancel)
-    previous_selection: Option<Option<usize>>,    // Heading index for change detection
+    /// The theme picker was opened from the settings panel, which it goes
+    /// back to when it closes.
+    theme_picker_from_settings: bool,
+    /// The row selected in the settings panel.
+    pub settings_selected: usize,
+    previous_selection: Option<Option<usize>>, // Heading index for change detection
     /// True when the cached content_height/scrollbar may be stale and need
     /// recomputation on the next `update_content_metrics`. Set by file
     /// reload, raw-source toggle, etc.
@@ -604,6 +612,8 @@ impl App {
             theme,
             theme_picker_selected: 0,
             theme_picker_original: None,
+            theme_picker_from_settings: false,
+            settings_selected: 0,
             previous_selection: None,
             metrics_dirty: true,
 
@@ -1351,7 +1361,7 @@ impl App {
             if let Some(original) = self.theme_picker_original.take() {
                 self.apply_theme_preview(original);
             }
-            self.overlay = None;
+            self.close_theme_picker();
         } else {
             // Opening picker - store current theme and set selection
             self.theme_picker_original = Some(self.current_theme);
@@ -1399,10 +1409,17 @@ impl App {
         self.step_theme_picker(-1);
     }
 
+    /// Close the theme picker, back to the settings panel if it was opened
+    /// from there.
+    fn close_theme_picker(&mut self) {
+        self.overlay =
+            std::mem::take(&mut self.theme_picker_from_settings).then_some(Overlay::Settings);
+    }
+
     pub fn apply_selected_theme(&mut self) {
         // Theme is already applied via preview, just save to config and close
         self.theme_picker_original = None; // Clear so toggle doesn't restore
-        self.overlay = None;
+        self.close_theme_picker();
 
         // Save to config (silently ignore errors)
         let _ = self.config.set_theme(self.current_theme);

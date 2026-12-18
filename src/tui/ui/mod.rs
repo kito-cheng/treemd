@@ -14,7 +14,7 @@ use crate::tui::theme::Theme;
 use popups::{
     render_command_palette, render_file_create_confirm, render_file_picker, render_help_popup,
     render_link_picker, render_save_before_nav_confirm, render_save_before_quit_confirm,
-    render_theme_picker,
+    render_settings, render_theme_picker,
 };
 use ratatui::Frame;
 use ratatui::layout::{Constraint, Layout, Rect};
@@ -163,6 +163,7 @@ pub fn render(frame: &mut Frame, app: &mut App) {
     match app.overlay {
         Some(Overlay::Help) => render_help_popup(frame, app, area, &mut targets),
         Some(Overlay::ThemePicker) => render_theme_picker(frame, app, area, &mut targets),
+        Some(Overlay::Settings) => render_settings(frame, app, area, &mut targets),
         None => {}
     }
 
@@ -1306,6 +1307,7 @@ fn mode_chip(app: &App) -> (&'static str, Color) {
         M::FilePicker | M::FileSearch => (" FILES ", theme.heading_3),
         M::Help => (" HELP ", theme.heading_1),
         M::ThemePicker => (" THEME ", theme.heading_1),
+        M::Settings => (" SETTINGS ", theme.heading_1),
         M::ConfirmDialog => (" CONFIRM ", theme.heading_4),
         M::ImageViewer => (" IMAGE ", theme.heading_2),
         // Outline search is a panel over Normal mode rather than a mode of
@@ -1626,6 +1628,12 @@ fn footer_hints(app: &App) -> Vec<Hint> {
             ),
             Keys(M::ThemePicker, &[ApplyTheme], "keep"),
             Keys(M::ThemePicker, &[ToggleThemePicker], "cancel"),
+        ],
+        M::Settings => vec![
+            Keys(M::Settings, &[SettingsNext, SettingsPrevious], "move"),
+            Keys(M::Settings, &[SettingsDecrease, SettingsIncrease], "change"),
+            Note("saved at once"),
+            Keys(M::Settings, &[OpenSettings], "close"),
         ],
         M::Interactive => {
             let nav = Keys(
