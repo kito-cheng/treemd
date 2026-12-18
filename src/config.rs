@@ -100,6 +100,10 @@ pub struct UiConfig {
     #[serde(default = "default_outline_width")]
     pub outline_width: u16,
 
+    /// Which side of the screen the outline is on: "left" (default) or "right"
+    #[serde(default = "default_outline_side")]
+    pub outline_side: String,
+
     /// Tree rendering style: "compact" (default, gapless) or "spaced"
     #[serde(default = "default_tree_style")]
     pub tree_style: String,
@@ -401,6 +405,7 @@ impl Default for UiConfig {
             theme_dark: default_theme_dark(),
             code_theme: default_code_theme(),
             outline_width: default_outline_width(),
+            outline_side: default_outline_side(),
             tree_style: default_tree_style(),
             outline_heading_markers: default_outline_heading_markers(),
             outline_popup: false,
@@ -417,6 +422,10 @@ const MAX_OUTLINE_PERCENT: u16 = 80;
 /// saved loads back without a warning.
 pub fn clamp_outline_width(width: u16) -> u16 {
     width.clamp(MIN_OUTLINE_PERCENT, MAX_OUTLINE_PERCENT)
+}
+
+fn default_outline_side() -> String {
+    "left".to_string()
 }
 
 fn default_tree_style() -> String {
@@ -659,6 +668,12 @@ impl Config {
             warnings,
         );
         one_of(
+            &mut self.ui.outline_side,
+            "ui.outline_side",
+            &["left", "right"],
+            warnings,
+        );
+        one_of(
             &mut self.terminal.color_mode,
             "terminal.color_mode",
             &["auto", "rgb", "256", "none"],
@@ -807,6 +822,11 @@ impl Config {
     /// Get keybindings with user customizations applied
     pub fn keybindings(&self) -> Keybindings {
         self.keybindings.to_keybindings()
+    }
+
+    /// Whether the outline is on the right of the content.
+    pub fn outline_on_right(&self) -> bool {
+        self.ui.outline_side == "right"
     }
 
     /// Check if compact (gapless) tree style is enabled
@@ -1478,7 +1498,7 @@ something_new = "kept"
     #[test]
     fn values_that_name_nothing_are_reported_and_replaced() {
         let c = load(
-            "[ui]\ntree_style = \"Spaced\"\noutline_width = 120\n\n\
+            "[ui]\ntree_style = \"Spaced\"\noutline_side = \"Right\"\noutline_width = 120\n\n\
              [content]\nslug_style = \"GitHub\"\ncode_fences = \"Label\"\n\n\
              [terminal]\ncolor_mode = \"RGB\"\n",
         );
@@ -1490,12 +1510,13 @@ something_new = "kept"
         assert_eq!(c.warnings.len(), 1);
         assert_eq!(c.ui.outline_width, MAX_OUTLINE_PERCENT);
         assert!(!c.is_compact_tree());
+        assert!(c.outline_on_right());
         assert_eq!(c.content.slug_style, crate::parser::SlugStyle::Github);
         assert_eq!(c.content.code_fences, CodeFences::Label);
         assert_eq!(c.terminal.color_mode, "rgb");
 
         let c = load(
-            "[ui]\ntheme = \"Nrod\"\ntree_style = \"dense\"\n\n\
+            "[ui]\ntheme = \"Nrod\"\ntree_style = \"dense\"\noutline_side = \"top\"\n\n\
              [terminal]\ncolor_mode = \"truecolor\"\n\n\
              [theme]\nheading_1 = \"#12345\"\nheading_2 = \"#123456\"\n\
              code_block_bg = \"none\"\nbackground = \"Blak\"\n",
@@ -1503,11 +1524,13 @@ something_new = "kept"
         let about = |key: &str| c.warnings.iter().filter(|w| w.starts_with(key)).count();
         assert_eq!(about("ui.theme: "), 1, "{:?}", c.warnings);
         assert_eq!(about("ui.tree_style: "), 1, "{:?}", c.warnings);
+        assert_eq!(about("ui.outline_side: "), 1, "{:?}", c.warnings);
         assert_eq!(about("terminal.color_mode: "), 1, "{:?}", c.warnings);
         assert_eq!(about("theme.heading_1: "), 1, "{:?}", c.warnings);
         assert_eq!(about("theme.background: "), 1, "{:?}", c.warnings);
-        assert_eq!(c.warnings.len(), 5, "{:?}", c.warnings);
+        assert_eq!(c.warnings.len(), 6, "{:?}", c.warnings);
         assert!(c.is_compact_tree(), "an unknown style is the default one");
+        assert!(!c.outline_on_right());
         assert_eq!(c.terminal.color_mode, "auto");
     }
 

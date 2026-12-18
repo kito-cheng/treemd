@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The outline can be on the right.** Set `outline_side = "right"` under `[ui]`. Its left border is then the one dragged to resize it
+
 ## [0.15.0] - 2026-12-21
 
 ### Changed

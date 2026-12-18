@@ -94,32 +94,49 @@ pub fn render(frame: &mut Frame, app: &mut App) {
         app.focus = Focus::Content;
     }
 
-    // Render outline (left pane) only if effectively visible (user toggle AND enough width)
+    // Render the outline only if effectively visible (user toggle AND enough width)
     if effective_show_outline {
         // The outline takes its share and the content the rest. As two
         // shares, the second was 100 less the first, which a width past
         // 100 in the config took below zero.
-        let [outline, content] = content_area.layout(&Layout::horizontal([
-            Constraint::Length(
-                ((u32::from(content_area.width) * u32::from(app.outline_width) / 100) as u16)
-                    .clamp(MIN_OUTLINE_WIDTH, content_area.width - MIN_CONTENT_WIDTH),
-            ),
-            Constraint::Fill(1),
-        ]));
+        let outline_width = Constraint::Length(
+            ((u32::from(content_area.width) * u32::from(app.outline_width) / 100) as u16)
+                .clamp(MIN_OUTLINE_WIDTH, content_area.width - MIN_CONTENT_WIDTH),
+        );
+        let (outline, content) = if app.outline_on_right {
+            let [content, outline] =
+                content_area.layout(&Layout::horizontal([Constraint::Fill(1), outline_width]));
+            (outline, content)
+        } else {
+            let [outline, content] =
+                content_area.layout(&Layout::horizontal([outline_width, Constraint::Fill(1)]));
+            (outline, content)
+        };
         targets.add(outline, Target::Pane(Focus::Outline));
         targets.add(content, Target::Pane(Focus::Content));
         render_outline(frame, app, outline, &mut targets);
-        // Render content (right pane)
         render_content(frame, app, content, &mut targets);
-        // The border between them, and the padding beside it, so there is
-        // more than one column to catch.
-        targets.add(
+        // The border between them, and a column beside it, so there is more
+        // than one to catch. A pane's scrollbar is on its right border, so
+        // the second column is the content's: its padding when the outline
+        // is on the left, its border on the right when it has no scrollbar.
+        let rows = content.inner(ratatui::layout::Margin::new(0, 1));
+        let divider = if !app.outline_on_right {
+            Rect { width: 2, ..rows }
+        } else if targets.area(Target::Scrollbar(Focus::Content)).is_some() {
             Rect {
+                x: outline.x,
+                width: 1,
+                ..rows
+            }
+        } else {
+            Rect {
+                x: outline.x - 1,
                 width: 2,
-                ..content.inner(ratatui::layout::Margin::new(0, 1))
-            },
-            Target::Divider,
-        );
+                ..rows
+            }
+        };
+        targets.add(divider, Target::Divider);
     } else {
         // Full-width content
         targets.add(content_area, Target::Pane(Focus::Content));
