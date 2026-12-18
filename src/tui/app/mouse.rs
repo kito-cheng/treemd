@@ -53,6 +53,14 @@ pub(crate) enum Target {
     Popup,
     /// What is behind a popup, where a click closes it.
     Backdrop,
+    /// The title row, where the wheel scrolls the tabs.
+    TabStrip,
+    /// A tab, by its index.
+    Tab(usize),
+    /// The `+` that opens a file in a new tab.
+    NewTab,
+    /// An arrow that scrolls the tabs one tab, on when `true`.
+    TabScroll(bool),
 }
 
 /// The targets of one frame, in the order they were drawn.
@@ -212,6 +220,12 @@ fn wheel(app: &mut App, at: Position, down: bool) {
     } else {
         Action::ScrollUp
     };
+    if let Some((_, Target::TabStrip | Target::Tab(_) | Target::NewTab | Target::TabScroll(_))) =
+        app.targets.at(at)
+    {
+        app.scroll_tabs(if down { 1 } else { -1 });
+        return;
+    }
     let pane = app.targets.pane_at(at);
     match (app.current_keybinding_mode(), pane) {
         (
@@ -359,6 +373,18 @@ fn press(app: &mut App, at: Position, eager: bool) -> Option<Action> {
             return None;
         }
         Target::Row(index) => return app.click_row(index, eager),
+        // Tabs are controls: what is drawn over them, a popup or a dialog,
+        // has its backdrop in front.
+        Target::Tab(index) => {
+            app.switch_tab(index);
+            return None;
+        }
+        Target::NewTab => return Some(Action::OpenInNewTab),
+        Target::TabScroll(on) => {
+            app.scroll_tabs(if on { 1 } else { -1 });
+            return None;
+        }
+        Target::TabStrip => return None,
         // The border only moves; it changes nothing the keys are acting on.
         Target::Divider => {
             app.drag = Some((target, area));
@@ -2215,5 +2241,105 @@ mod tests {
         let (_, changed) = handle_mouse(&mut app, event(MouseEventKind::Moved, 0, 0));
         assert!(changed);
         assert!(!draw(&mut app)[28].contains("example.com"));
+    }
+
+    /// An app open on the first of `count` files in a folder, each in a tab
+    /// of its own, the last one on screen.
+    fn tabs_app(count: usize) -> (tempfile::TempDir, Vec<std::path::PathBuf>, App) {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let paths: Vec<_> = (0..count)
+            .map(|i| {
+                let path = root.join(format!("file{i}.md"));
+                std::fs::write(&path, format!("# Doc {i}\n")).unwrap();
+                path
+            })
+            .collect();
+        let mut app = App::new(
+            crate::parser::parse_file(&paths[0]).unwrap(),
+            "file0.md".into(),
+            paths[0].clone(),
+            crate::Config::default(),
+            ColorMode::Rgb,
+            false,
+        );
+        for path in &paths[1..] {
+            app.open_in_new_tab(path.clone()).unwrap();
+        }
+        (dir, paths, app)
+    }
+
+    #[test]
+    fn a_click_on_a_tab_shows_it() {
+        let (_dir, paths, mut app) = tabs_app(3);
+        assert_eq!(app.active_tab(), 2);
+        click(&mut app, "file0.md");
+        assert_eq!(app.active_tab(), 0);
+        assert_eq!(app.current_file_path, paths[0]);
+        // In interactive mode too, which it leaves.
+        app.enter_interactive_mode();
+        click(&mut app, "file1.md");
+        assert_eq!(app.current_file_path, paths[1]);
+        assert_eq!(app.mode, AppMode::Normal);
+    }
+
+    #[test]
+    fn the_plus_opens_the_picker_and_esc_leaves_no_tab() {
+        let (_dir, paths, mut app) = tabs_app(2);
+        let screen = draw(&mut app);
+        let (x, y) = find(&screen, " + ");
+        click_at(&mut app, x + 1, y);
+        assert_eq!(app.mode, AppMode::FilePicker);
+        // The picker's backdrop covers the tabs.
+        let (x, y) = find(&screen, "file0.md");
+        click_at(&mut app, x, y);
+        assert_eq!(app.mode, AppMode::Normal);
+        assert_eq!(app.tab_count(), 2);
+        assert_eq!(app.current_file_path, paths[1]);
+    }
+
+    #[test]
+    fn overflowing_tabs_scroll_by_arrow_and_wheel() {
+        // Ten tabs of 10 columns do not fit in 100 beside the name and `+`.
+        let (_dir, _paths, mut app) = tabs_app(10);
+        let screen = draw(&mut app);
+        let row = &screen[0];
+        assert!(row.starts_with(" treemd < "), "{row}");
+        assert!(row.contains(" > "), "{row}");
+        assert!(
+            row.contains(" file9.md "),
+            "the tab on screen is shown: {row}"
+        );
+        assert!(!row.contains("file0.md"), "{row}");
+        assert!(!row.contains("heading"), "no room for the count: {row}");
+
+        let first = app.tab_scroll;
+        click_at(&mut app, 8, 0);
+        draw(&mut app);
+        assert_eq!(app.tab_scroll, first - 1);
+
+        // The wheel over the strip scrolls a tab a notch, and stops at the
+        // ends.
+        for _ in 0..20 {
+            handle_mouse(&mut app, event(MouseEventKind::ScrollUp, 30, 0));
+            draw(&mut app);
+        }
+        assert_eq!(app.tab_scroll, 0);
+        assert!(draw(&mut app)[0].contains("file0.md"));
+        handle_mouse(&mut app, event(MouseEventKind::ScrollDown, 30, 0));
+        draw(&mut app);
+        assert_eq!(app.tab_scroll, 1);
+        assert_eq!(app.active_tab(), 9, "scrolling switches nothing");
+
+        // The arrow on the right scrolls on.
+        let screen = draw(&mut app);
+        let right = screen[0].rfind(" > ").unwrap() as u16 + 1;
+        click_at(&mut app, right, 0);
+        draw(&mut app);
+        assert_eq!(app.tab_scroll, 2);
+
+        // A key that switches tabs brings the tab on screen into view.
+        app.execute_action(Action::SelectTab1);
+        assert!(draw(&mut app)[0].contains("file0.md"));
     }
 }

@@ -326,15 +326,25 @@ fn render_title_bar(frame: &mut Frame, app: &mut App, area: Rect, targets: &mut 
     );
     app.tab_scroll = scroll;
 
+    let at = |x: u16, width: u16| Rect {
+        x: area.x + x,
+        width: width.min(area.width.saturating_sub(x)),
+        ..area
+    };
+    targets.add(area, Target::TabStrip);
+    for (index, _, x, width) in &strip.tabs {
+        targets.add(at(*x, *width), Target::Tab(*index));
+    }
+    if let Some(((left, _), (right, _))) = strip.arrows {
+        targets.add(at(left, ARROW_WIDTH), Target::TabScroll(false));
+        targets.add(at(right, ARROW_WIDTH), Target::TabScroll(true));
+    }
+    targets.add(at(strip.new_tab, NEW_TAB_WIDTH), Target::NewTab);
+
     let theme = &app.theme;
     let muted = Style::default().fg(theme.help_desc_fg);
     let put = |frame: &mut Frame, x: u16, width: u16, span: Span| {
-        let cell = Rect {
-            x: area.x + x,
-            width: width.min(area.width.saturating_sub(x)),
-            ..area
-        };
-        frame.render_widget(Paragraph::new(Line::from(span)), cell);
+        frame.render_widget(Paragraph::new(Line::from(span)), at(x, width));
     };
 
     put(
