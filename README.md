@@ -271,7 +271,8 @@ key does, and an answer in a dialog gives it. A click beside a popup closes it.
 The wheel scrolls the pane under the pointer. Drag across text to select and
 copy it on release; the selection is clamped to the content pane and scrolls
 when the pointer goes past its top or bottom. Drag a scrollbar to scroll, and
-the border between the panes to resize them (`:sw` saves the width). Hold the
+the border between the panes to resize them (`:sw` saves the width, or set
+`remember_outline_width = true` to save it every time). Hold the
 pointer over a link and the status bar shows where it goes.
 
 Because treemd captures the mouse for this, your terminal's own click-and-drag
@@ -451,6 +452,7 @@ theme_dark = "OceanDark"        # ... on a dark one, or when the terminal does n
 code_theme = "auto"             # follows the theme; or a syntect theme name
 outline_width = 30              # percent of the screen, 10 to 80
 outline_side = "left"           # "left" or "right" of the content
+remember_outline_width = false  # save the width when a drag or [ / ] changes it
 outline_heading_markers = true  # the # markers in the outline
 outline_popup = false           # the outline as a popup over the whole document
 tree_style = "compact"          # "compact" or "spaced", for --tree

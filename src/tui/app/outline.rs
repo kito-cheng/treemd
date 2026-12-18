@@ -653,6 +653,7 @@ impl App {
     /// - **Power users** (custom width like 25% in config): Changes are session-only
     ///   to protect their carefully crafted config from accidental overwrites.
     ///   They can save explicitly with `:sw`.
+    /// - With `remember_outline_width`, every change is saved.
     ///
     /// This respects the principle that user config should always take precedence.
     pub fn cycle_outline_width(&mut self, increase: bool) {
@@ -679,7 +680,9 @@ impl App {
         }
 
         // Decide whether to persist based on user's config type
-        if self.config_has_custom_outline_width {
+        if self.config.ui.remember_outline_width {
+            self.save_outline_width();
+        } else if self.config_has_custom_outline_width {
             // Power user: protect their custom config value, offer explicit save
             self.set_status_message(&format!("Width: {}% | :sw to save", self.outline_width));
         } else {

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **The outline can be on the right.** Set `outline_side = "right"` under `[ui]`. Its left border is then the one dragged to resize it
+- **The outline width can be saved as it changes.** With `remember_outline_width = true` under `[ui]`, letting go of the border after a drag, or `[` and `]`, saves the width. `:sw` still saves it on demand
 
 ### Changed
 
