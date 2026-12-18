@@ -462,7 +462,7 @@ mod tests {
 
         let action = kb.dispatch(
             KeybindingMode::Normal,
-            make_key_event(KeyCode::Char('x'), KeyModifiers::NONE),
+            make_key_event(KeyCode::Char('z'), KeyModifiers::NONE),
         );
         assert!(action.is_none() || action == Some(Action::Next)); // May match or not
     }
@@ -470,11 +470,11 @@ mod tests {
     #[test]
     fn an_unfinished_key_sequence_can_be_reset() {
         let mut normal_bindings = HashMap::new();
-        normal_bindings.insert("x g".to_string(), Action::First);
+        normal_bindings.insert("z g".to_string(), Action::First);
         let mut config_map = HashMap::new();
         config_map.insert(KeybindingMode::Normal, normal_bindings);
         let mut kb = KeybindingsConfig(config_map).to_keybindings();
-        let x = make_key_event(KeyCode::Char('x'), KeyModifiers::NONE);
+        let x = make_key_event(KeyCode::Char('z'), KeyModifiers::NONE);
         let g = make_key_event(KeyCode::Char('g'), KeyModifiers::NONE);
 
         assert_eq!(kb.dispatch(KeybindingMode::Normal, x), None);

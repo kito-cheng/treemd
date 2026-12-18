@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The outline can be on the right.** Set `outline_side = "right"` under `[ui]`. Its left border is then the one dragged to resize it
 - **`S` opens a settings panel**, also `:settings`: the outline's side and width, `remember_outline_width`, the heading markers and the theme. `h`/`l` or `Enter` change the selected one, and each change is saved to the config at once. The theme row opens the theme picker, which comes back to the panel
+- **Tabs.** Several documents can be open at once. `O` (or `:tabnew`) opens a file in a new tab, `}` and `{` go to the next and previous tab, `Alt+1` to `Alt+9` to a tab by number, and `x` (or `:tabclose`) closes the tab on screen. The top row shows a tab for each, the one on screen highlighted, and a folder name in front when two have the same file name. Each tab keeps its selected heading, scroll, folds, bookmark and its own back and forward, and reads its file again when switched to. Opening a file already open in a tab shows that tab. Unsaved table edits are asked about before leaving the tab, as before leaving a file
 - **The outline width can be saved as it changes.** With `remember_outline_width = true` under `[ui]`, letting go of the border after a drag, or `[` and `]`, saves the width. `:sw` still saves it on demand
 
 ## [0.15.0] - 2026-12-21

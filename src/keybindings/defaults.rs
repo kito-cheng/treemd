@@ -145,6 +145,22 @@ fn add_normal_mode(kb: &mut Keybindings) {
     bind(kb, Normal, "Ctrl+o", OpenFilePicker);
     bind(kb, Normal, "o", OpenFilePicker);
 
+    // Tabs
+    bind(kb, Normal, "}", NextTab);
+    bind(kb, Normal, "{", PreviousTab);
+    bind(kb, Normal, "x", CloseTab);
+    bind(kb, Normal, "O", OpenInNewTab);
+    // With Alt, digits are not the count prefix.
+    bind(kb, Normal, "Alt+1", SelectTab1);
+    bind(kb, Normal, "Alt+2", SelectTab2);
+    bind(kb, Normal, "Alt+3", SelectTab3);
+    bind(kb, Normal, "Alt+4", SelectTab4);
+    bind(kb, Normal, "Alt+5", SelectTab5);
+    bind(kb, Normal, "Alt+6", SelectTab6);
+    bind(kb, Normal, "Alt+7", SelectTab7);
+    bind(kb, Normal, "Alt+8", SelectTab8);
+    bind(kb, Normal, "Alt+9", SelectTab9);
+
     // Application
     bind(kb, Normal, "q", Quit);
     // Raw mode turns Ctrl+C into an ordinary key, so without this it did

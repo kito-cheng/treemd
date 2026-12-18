@@ -139,6 +139,7 @@ impl App {
 
     /// Enter file picker mode
     pub fn enter_file_picker(&mut self) {
+        self.picker_new_tab = false;
         self.scan_markdown_files();
 
         // `selected` indexes the filtered files first and the filtered
@@ -194,11 +195,22 @@ impl App {
             .ok_or("Invalid selection")?;
         let file_path = self.file_picker.files[*real_idx].clone();
 
+        if self.picker_new_tab {
+            return self.open_in_new_tab(file_path);
+        }
+
         // Don't reload if it's already the current file
         if file_path == self.current_file_path {
-            self.mode = AppMode::Normal;
-            self.file_picker.query.clear();
-            self.file_picker.active = false;
+            self.close_file_picker();
+            return Ok(());
+        }
+
+        // A file open in another tab is shown there.
+        if let Some(index) = self.find_tab(&file_path)
+            && index != self.active_tab
+        {
+            self.switch_tab(index);
+            self.close_file_picker();
             return Ok(());
         }
 
@@ -247,6 +259,15 @@ impl App {
         self.file_picker.active = false;
 
         Ok(())
+    }
+
+    /// Leave the file picker, if it is open.
+    pub(super) fn close_file_picker(&mut self) {
+        if self.mode == AppMode::FilePicker {
+            self.mode = AppMode::Normal;
+        }
+        self.file_picker.query.clear();
+        self.file_picker.active = false;
     }
 
     /// Cycle to the next item in file picker (files + dirs)

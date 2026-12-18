@@ -21,6 +21,12 @@ pub enum HelpLine {
         actions: &'static [Action],
         desc: &'static str,
     },
+    /// Keys for a numbered run of actions, as `A-1..A-9`.
+    KeyRange {
+        mode: KeybindingMode,
+        actions: &'static [Action],
+        desc: &'static str,
+    },
     /// Something done with the mouse, and what it does.
     Gesture(&'static str, &'static str),
     Note(&'static str),
@@ -88,6 +94,34 @@ impl HelpLine {
                     Span::raw(desc.to_string()),
                 ])
             }
+            HelpLine::KeyRange {
+                mode,
+                actions,
+                desc,
+            } => {
+                let first_key = |action: Option<&Action>| {
+                    action
+                        .and_then(|action| {
+                            keybindings
+                                .keys_for_action(mode, *action)
+                                .into_iter()
+                                .next()
+                        })
+                        .unwrap_or_default()
+                };
+                let key = format!(
+                    "{}..{}",
+                    first_key(actions.first()),
+                    first_key(actions.last())
+                );
+                Line::from(vec![
+                    Span::styled(
+                        format!("  {key:<KEY_COLUMN_WIDTH$}"),
+                        Style::default().fg(theme.modal_key_fg()),
+                    ),
+                    Span::raw(desc.to_string()),
+                ])
+            }
             HelpLine::Gesture(gesture, desc) => Line::from(vec![
                 Span::styled(
                     format!("  {gesture:<KEY_COLUMN_WIDTH$}"),
@@ -151,6 +185,24 @@ const fn prefixed_keybinding(
     }
 }
 
+/// One key for each of `actions`, shown as the first and the last.
+const fn key_range(
+    mode: KeybindingMode,
+    actions: &'static [Action],
+    desc: &'static str,
+) -> HelpLine {
+    HelpLine::KeyRange {
+        mode,
+        actions,
+        desc,
+    }
+}
+
+const TAB_KEYS: &[Action] = &[
+    SelectTab1, SelectTab2, SelectTab3, SelectTab4, SelectTab5, SelectTab6, SelectTab7, SelectTab8,
+    SelectTab9,
+];
+
 const fn note(text: &'static str) -> HelpLine {
     HelpLine::Note(text)
 }
@@ -208,6 +260,12 @@ pub const HELP_LINES: &[HelpLine] = &[
     keybinding(LinkFollow, &[JumpToParent], "Parent's links"),
     keybinding(Normal, &[GoBack], "Previous file"),
     keybinding(Normal, &[GoForward], "Next file"),
+    blank(),
+    section("Tabs"),
+    keybinding(Normal, &[OpenInNewTab], "Open in a new tab"),
+    keybinding(Normal, &[NextTab, PreviousTab], "Next/prev tab"),
+    key_range(Normal, TAB_KEYS, "Tab by number"),
+    keybinding(Normal, &[CloseTab], "Close the tab"),
     blank(),
     section("Document widgets"),
     keybinding(
@@ -353,6 +411,11 @@ mod tests {
             .iter()
             .filter_map(|line| match line {
                 HelpLine::KeyBinding {
+                    mode: Normal,
+                    actions,
+                    ..
+                }
+                | HelpLine::KeyRange {
                     mode: Normal,
                     actions,
                     ..

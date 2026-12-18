@@ -184,6 +184,25 @@ pub enum Action {
     /// Toggle visibility of hidden (dot) files and directories in file picker
     ToggleHidden,
 
+    // === Tabs ===
+    /// Show the next tab
+    NextTab,
+    /// Show the previous tab
+    PreviousTab,
+    /// Close the tab on screen
+    CloseTab,
+    /// Open the file picker; the file chosen opens in a new tab
+    OpenInNewTab,
+    SelectTab1,
+    SelectTab2,
+    SelectTab3,
+    SelectTab4,
+    SelectTab5,
+    SelectTab6,
+    SelectTab7,
+    SelectTab8,
+    SelectTab9,
+
     // === Dialog Actions ===
     /// Confirm action in dialog
     ConfirmAction,
@@ -382,6 +401,21 @@ impl Action {
             Action::ParentDirectory => "Go to parent directory",
             Action::ToggleHidden => "Toggle hidden files and directories",
 
+            // Tabs
+            Action::NextTab => "Next tab",
+            Action::PreviousTab => "Previous tab",
+            Action::CloseTab => "Close the tab",
+            Action::OpenInNewTab => "Open a file in a new tab",
+            Action::SelectTab1 => "Go to tab 1",
+            Action::SelectTab2 => "Go to tab 2",
+            Action::SelectTab3 => "Go to tab 3",
+            Action::SelectTab4 => "Go to tab 4",
+            Action::SelectTab5 => "Go to tab 5",
+            Action::SelectTab6 => "Go to tab 6",
+            Action::SelectTab7 => "Go to tab 7",
+            Action::SelectTab8 => "Go to tab 8",
+            Action::SelectTab9 => "Go to tab 9",
+
             // Dialog
             Action::ConfirmAction => "Confirm",
             Action::CancelAction => "Cancel",
@@ -538,6 +572,20 @@ impl Action {
             | Action::OpenFilePicker
             | Action::ParentDirectory
             | Action::ToggleHidden => "Files",
+
+            Action::NextTab
+            | Action::PreviousTab
+            | Action::CloseTab
+            | Action::OpenInNewTab
+            | Action::SelectTab1
+            | Action::SelectTab2
+            | Action::SelectTab3
+            | Action::SelectTab4
+            | Action::SelectTab5
+            | Action::SelectTab6
+            | Action::SelectTab7
+            | Action::SelectTab8
+            | Action::SelectTab9 => "Tabs",
 
             Action::ConfirmAction
             | Action::CancelAction

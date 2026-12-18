@@ -1439,8 +1439,8 @@ mod tests {
         let rows = draw(&mut app);
         let area = app.targets.area(Target::Filename).unwrap();
         assert!(rows[0].contains('…'));
-        assert!(area.right() < 90);
-        click_at(&mut app, 94, 0);
+        // The tab row ends with the scroll arrow and `+`, not the name.
+        click_at(&mut app, area.right(), 0);
         assert_eq!(app.mode, AppMode::Normal);
         click_at(&mut app, area.x, 0);
         assert_eq!(app.mode, AppMode::FilePicker);

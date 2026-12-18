@@ -39,6 +39,7 @@ mod search;
 mod selection;
 mod session;
 mod settings;
+mod tabs;
 mod tools;
 pub(crate) use inspect::{Inspector, Panel};
 pub(crate) use tools::{Preview as ToolPreview, Tool, Tools};
@@ -167,6 +168,12 @@ pub enum PendingNavigation {
     LoadFile(PathBuf, Option<String>),
     /// Open a file chosen in the file picker (absolute path)
     OpenPicked(PathBuf),
+    /// Show another tab, by index
+    SwitchTab(usize),
+    /// Close the tab on screen
+    CloseTab,
+    /// Open a file in a new tab (absolute path)
+    NewTab(PathBuf),
 }
 
 use crate::fsutil::content_hash;
@@ -336,6 +343,16 @@ pub struct App {
     pub file_history: Vec<FileState>,   // Back navigation stack
     pub file_future: Vec<FileState>,    // Forward navigation stack (for undo back)
     pub status_message: Option<String>, // Temporary status message to display
+    /// The open tabs, in the order shown, and the one on screen.
+    tabs: Vec<tabs::Tab>,
+    active_tab: usize,
+    /// The first tab shown in the title row when they do not all fit.
+    pub(crate) tab_scroll: usize,
+    /// Set when the tab on screen changes, so the next frame scrolls the
+    /// title row to show it.
+    pub(crate) tab_follow: bool,
+    /// The file picker was opened for a new tab.
+    picker_new_tab: bool,
     pub status_message_time: Option<Instant>, // When the status message was set
 
     // Interactive element navigation
@@ -641,6 +658,11 @@ impl App {
 
             file_history: Vec::new(),
             file_future: Vec::new(),
+            tabs: vec![tabs::Tab::default()],
+            active_tab: 0,
+            tab_scroll: 0,
+            tab_follow: false,
+            picker_new_tab: false,
             status_message: config_warning,
             status_message_time: None,
 
