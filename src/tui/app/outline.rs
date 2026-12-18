@@ -652,7 +652,7 @@ impl App {
     ///   to config file for a seamless experience.
     /// - **Power users** (custom width like 25% in config): Changes are session-only
     ///   to protect their carefully crafted config from accidental overwrites.
-    ///   They can explicitly save with `S` key.
+    ///   They can save explicitly with `:sw`.
     ///
     /// This respects the principle that user config should always take precedence.
     pub fn cycle_outline_width(&mut self, increase: bool) {
@@ -689,30 +689,20 @@ impl App {
         }
     }
 
-    /// Confirm and save outline width to config file.
-    pub fn confirm_save_outline_width(&mut self) {
+    /// Save the outline width to the config file, as `:sw` does.
+    pub fn save_outline_width(&mut self) {
         match self.config.set_outline_width(self.outline_width) {
             Ok(_) => {
-                // Update the flag since user explicitly chose to save
-                self.config_has_custom_outline_width = self.outline_width != 20
-                    && self.outline_width != 30
-                    && self.outline_width != 40;
+                self.config_has_custom_outline_width = is_custom_outline_width(self.outline_width);
                 self.set_status_message(&format!(
-                    "✓ Width {}% saved to config",
+                    "\u{2713} Width {}% saved to config",
                     self.outline_width
                 ));
             }
             Err(e) => {
-                self.set_status_message(&format!("✗ Failed to save: {}", e));
+                self.set_status_message(&format!("\u{2717} Failed to save: {}", e));
             }
         }
-        self.mode = AppMode::Normal;
-    }
-
-    /// Cancel the save width confirmation modal.
-    pub fn cancel_save_width_confirmation(&mut self) {
-        self.mode = AppMode::Normal;
-        self.set_status_message("Save cancelled");
     }
 
     pub fn jump_to_heading(&mut self, index: usize) {

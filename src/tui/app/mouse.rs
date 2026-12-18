@@ -1190,11 +1190,11 @@ mod tests {
     #[test]
     fn a_dialog_is_answered_by_a_click_on_an_answer() {
         let mut app = app_with("# A\n\ntext\n");
-        app.mode = AppMode::ConfirmSaveWidth;
+        app.mode = AppMode::ConfirmSaveBeforeQuit;
         click_at(&mut app, 0, 1);
         assert_eq!(
             app.mode,
-            AppMode::ConfirmSaveWidth,
+            AppMode::ConfirmSaveBeforeQuit,
             "beside it: still asking"
         );
         click(&mut app, "Cancel");

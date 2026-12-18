@@ -89,6 +89,12 @@ pub enum ActionResult {
     Suspend,
 }
 
+/// Whether an outline width is a custom one, not 20, 30 or 40, which
+/// `[`/`]` cycle through. A custom width in the config is not saved over.
+fn is_custom_outline_width(width: u16) -> bool {
+    !matches!(width, 20 | 30 | 40)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Focus {
     Outline,
@@ -106,7 +112,6 @@ pub enum AppMode {
     ConfirmFileCreate,
     DocSearch,             // In-document search mode (n/N navigation)
     CommandPalette,        // Fuzzy-searchable command palette
-    ConfirmSaveWidth,      // Modal confirmation for saving outline width
     ConfirmSaveBeforeQuit, // Prompt to save unsaved changes before quitting
     ConfirmSaveBeforeNav,  // Prompt to save unsaved changes before navigating
     FilePicker,            // File picker modal for switching files
@@ -516,10 +521,7 @@ impl App {
         // Load outline width from config
         let outline_width = config.ui.outline_width;
 
-        // Detect if config has a custom (non-standard) outline width
-        // Standard values: 20, 30, 40 - anything else is a custom power-user setting
-        let config_has_custom_outline_width =
-            outline_width != 20 && outline_width != 30 && outline_width != 40;
+        let config_has_custom_outline_width = is_custom_outline_width(outline_width);
 
         // Load keybindings from config (before config is moved)
         let keybindings = config.keybindings();

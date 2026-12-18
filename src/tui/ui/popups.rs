@@ -499,23 +499,6 @@ pub fn render_file_create_confirm(
     );
 }
 
-/// Render the save width confirmation modal
-pub fn render_save_width_confirm(
-    frame: &mut Frame,
-    width: u16,
-    theme: &Theme,
-    targets: &mut Targets,
-) {
-    render_confirm(
-        frame,
-        theme,
-        targets,
-        "Save outline width",
-        &[format!("Save width {width}% to the config file?")],
-        &[("y", "Save"), ("n/Esc", "Cancel")],
-    );
-}
-
 /// Render the save before quit confirmation modal
 pub fn render_save_before_quit_confirm(
     frame: &mut Frame,

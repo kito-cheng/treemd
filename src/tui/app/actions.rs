@@ -44,7 +44,6 @@ impl App {
             }
             AppMode::CellEdit => KeybindingMode::CellEdit,
             AppMode::ConfirmFileCreate
-            | AppMode::ConfirmSaveWidth
             | AppMode::ConfirmSaveBeforeQuit
             | AppMode::ConfirmSaveBeforeNav => KeybindingMode::ConfirmDialog,
             AppMode::DocSearch => KeybindingMode::DocSearch,
@@ -627,7 +626,6 @@ impl App {
             AppMode::TextSelection => self.cancel_text_selection(),
             AppMode::Normal
             | AppMode::ConfirmFileCreate
-            | AppMode::ConfirmSaveWidth
             | AppMode::ConfirmSaveBeforeQuit
             | AppMode::ConfirmSaveBeforeNav => {
                 // In normal mode, show hint for quitting
@@ -669,7 +667,6 @@ impl App {
                     self.status_message = Some(format!("✗ Error: {}", e));
                 }
             }
-            AppMode::ConfirmSaveWidth => self.confirm_save_outline_width(),
             AppMode::ConfirmSaveBeforeQuit => {
                 // Save pending changes and quit
                 if let Err(e) = self.save_pending_edits_to_file() {
@@ -715,7 +712,6 @@ impl App {
     pub(super) fn handle_cancel_action(&mut self) {
         match self.mode {
             AppMode::ConfirmFileCreate => self.cancel_file_create(),
-            AppMode::ConfirmSaveWidth => self.cancel_save_width_confirmation(),
             AppMode::ConfirmSaveBeforeQuit => {
                 self.leave_dialog();
                 self.status_message = Some("Quit cancelled".to_string());
