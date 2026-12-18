@@ -582,6 +582,18 @@ pub fn render_save_before_quit_confirm(
     );
 }
 
+/// Ask before quitting, with `confirm_quit`.
+pub fn render_quit_confirm(frame: &mut Frame, theme: &Theme, targets: &mut Targets) {
+    render_confirm(
+        frame,
+        theme,
+        targets,
+        "Quit treemd?",
+        &["Close treemd and all its tabs?".to_string()],
+        &[("y/q", "Quit"), ("n/Esc", "Cancel")],
+    );
+}
+
 /// Render the save before navigate confirmation modal
 pub fn render_save_before_nav_confirm(
     frame: &mut Frame,

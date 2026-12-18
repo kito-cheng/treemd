@@ -10,10 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **The outline can be on the right.** Set `outline_side = "right"` under `[ui]`. Its left border is then the one dragged to resize it
-- **`S` opens a settings panel**, also `:settings`: the outline's side and width, `remember_outline_width`, the heading markers and the theme. `h`/`l` or `Enter` change the selected one, and each change is saved to the config at once. The theme row opens the theme picker, which comes back to the panel
+- **`S` opens a settings panel**, also `:settings`: the outline's side and width, `remember_outline_width`, the heading markers, `confirm_quit` and the theme. `h`/`l` or `Enter` change the selected one, and each change is saved to the config at once. The theme row opens the theme picker, which comes back to the panel
 - **Tabs.** Several documents can be open at once. `O` (or `:tabnew`) opens a file in a new tab, `}` and `{` go to the next and previous tab, `Alt+1` to `Alt+9` to a tab by number, and `x` (or `:tabclose`) closes the tab on screen. The top row shows a tab for each, the one on screen highlighted, and a folder name in front when two have the same file name. Each tab keeps its selected heading, scroll, folds, bookmark and its own back and forward, and reads its file again when switched to. Opening a file already open in a tab shows that tab. Unsaved table edits are asked about before leaving the tab, as before leaving a file
 - **`treemd a.md b.md` opens each file in a tab**, with the first on screen. Only the first can be `-` or a URL, and a directory only alone. With output piped, each is printed in order. Before, only the first was opened and the rest were reported and ignored, which a listing or a query still does
 - **Tabs can be clicked.** A click on a tab shows it, and `+` opens a file in a new tab, made only once a file is chosen. When the tabs do not fit, `<` and `>` at either end, or the wheel over the top row, scroll them a tab at a time
+- **Quitting can ask first.** With `confirm_quit = true` under `[ui]`, or from the settings panel, `q` asks before treemd quits; `y`, `Enter` or a second `q` quits
 - **The outline width can be saved as it changes.** With `remember_outline_width = true` under `[ui]`, letting go of the border after a drag, or `[` and `]`, saves the width. `:sw` still saves it on demand
 
 ### Changed

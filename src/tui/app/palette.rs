@@ -591,15 +591,7 @@ impl App {
                 }
                 ActionResult::Continue
             }
-            CommandAction::Quit => {
-                if self.has_unsaved_changes() {
-                    // Show confirmation dialog instead of quitting immediately
-                    self.ask(AppMode::ConfirmSaveBeforeQuit);
-                    ActionResult::Continue
-                } else {
-                    ActionResult::Quit
-                }
-            }
+            CommandAction::Quit => self.request_quit(),
             // Forward to the regular keybinding action dispatch
             CommandAction::Dispatch(action) => self.execute_action(action),
         }

@@ -109,6 +109,10 @@ pub struct UiConfig {
     #[serde(default)]
     pub remember_outline_width: bool,
 
+    /// Ask before `q` quits (default: false)
+    #[serde(default)]
+    pub confirm_quit: bool,
+
     /// Tree rendering style: "compact" (default, gapless) or "spaced"
     #[serde(default = "default_tree_style")]
     pub tree_style: String,
@@ -413,6 +417,7 @@ impl Default for UiConfig {
             outline_width: default_outline_width(),
             outline_side: default_outline_side(),
             remember_outline_width: false,
+            confirm_quit: false,
             tree_style: default_tree_style(),
             outline_heading_markers: default_outline_heading_markers(),
             outline_popup: false,
