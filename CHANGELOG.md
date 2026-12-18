@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A table too narrow to read as a grid is drawn one cell to a line.** When a pane is so narrow that a table's columns would wrap their words a letter or two to a line, or could not fit at all, each row is now a block of `Header: value` lines between rules, the header row a block of its names. Drawn as a grid, such a table was unreadable, and one too wide for any grid wrapped each row into the next, borders and all. Clicks, table mode and cell editing work on the stacked form as on the grid: `j`/`k` move between rows and `h`/`l` between a row's cells. To keep every table a grid, set `narrow_tables = "grid"` under `[content]`
 
+### Fixed
+
+- **A dragged outline width is saved within 10% to 80%.** Dragged past that range and saved with `:sw`, it was clamped, with a warning, at every later start
+
 ## [0.13.0] - 2026-12-12
 
 Text can now be selected and copied with the mouse or the keyboard, edits are safer when another program changes the file, and scripts get a versioned JSON contract. Two opt-in settings keep your place in a document and a recovery copy of unsaved table edits. Query selectors no longer see links in front matter, which is under Changed.

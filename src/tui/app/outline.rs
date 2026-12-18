@@ -689,8 +689,10 @@ impl App {
         }
     }
 
-    /// Save the outline width to the config file, as `:sw` does.
+    /// Save the outline width to the config file, as `:sw` does. A dragged
+    /// width past what the config takes is brought into it first.
     pub fn save_outline_width(&mut self) {
+        self.outline_width = crate::config::clamp_outline_width(self.outline_width);
         match self.config.set_outline_width(self.outline_width) {
             Ok(_) => {
                 self.config_has_custom_outline_width = is_custom_outline_width(self.outline_width);
