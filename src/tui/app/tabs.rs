@@ -215,8 +215,29 @@ impl App {
         // Read it first, so a file that fails to open leaves no tab.
         let content =
             crate::input::read_file(&path).map_err(|e| format!("Failed to read file: {e}"))?;
-        let document = crate::parser::parse_owned(content);
+        self.add_tab(path, crate::parser::parse_owned(content));
+        Ok(())
+    }
 
+    /// Open each of `files`, already read, in a tab of its own, unless it
+    /// is open already, and show the first tab again. For the files named
+    /// on the command line after the first.
+    pub fn open_more_tabs(&mut self, files: Vec<(PathBuf, String)>) {
+        if files.is_empty() {
+            return;
+        }
+        for (path, content) in files {
+            if self.find_tab(&path).is_none() {
+                self.add_tab(path, crate::parser::parse_owned(content));
+            }
+        }
+        if let Err(error) = self.switch_tab_now(0) {
+            self.status_message = Some(format!("✗ {error}"));
+        }
+    }
+
+    /// Show `document`, from `path`, in a new tab after the others.
+    fn add_tab(&mut self, path: PathBuf, document: Document) {
         self.leave_document_modes();
         let leaving = self.file_state();
         self.tabs[self.active_tab] = Tab {
@@ -240,7 +261,6 @@ impl App {
             self.config.security.trust_piped_documents,
         );
         self.close_file_picker();
-        Ok(())
     }
 
     /// Scroll the tabs in the title row by `step` tabs, without changing
@@ -594,5 +614,18 @@ mod tests {
             key(&mut app, KeyCode::Char('3'), KeyModifiers::ALT),
             Some(Action::SelectTab3)
         );
+    }
+
+    #[test]
+    fn files_named_together_open_in_tabs_and_the_first_shows() {
+        let (_dir, paths, mut app) = three_files();
+        let read = |path: &PathBuf| (path.clone(), std::fs::read_to_string(path).unwrap());
+        app.select_outline_index(1);
+        app.open_more_tabs(vec![read(&paths[1]), read(&paths[0]), read(&paths[2])]);
+        assert_eq!(app.tab_count(), 3, "the first is not opened twice");
+        assert_eq!(app.active_tab(), 0);
+        assert_eq!(app.current_file_path, paths[0]);
+        assert_eq!(app.outline_state.selected(), Some(1));
+        assert_eq!(app.tab_labels(), ["a.md", "b.md", "c.md"]);
     }
 }

@@ -111,6 +111,28 @@ fn main() -> Result<()> {
         .map(|p| p.to_string_lossy().to_string())
         .filter(|s| treemd::input::is_remote_spec(s));
 
+    // In the TUI each file after the first opens in a tab of its own. They
+    // are read now, so one that cannot be is reported before the screen
+    // changes.
+    let more_tabs: Vec<(std::path::PathBuf, String)> = if launches_tui(&args) {
+        match more_tab_files(&args.file) {
+            Ok(paths) => paths
+                .into_iter()
+                .map(|path| match treemd::input::read_file(&path) {
+                    Ok(content) => (path, content),
+                    Err(e) => input_failed(&args, format!("Error reading {}: {e}", path.display())),
+                })
+                .collect(),
+            Err(message) => {
+                eprintln!("error: {message}");
+                print_usage_hint();
+                process::exit(2);
+            }
+        }
+    } else {
+        Vec::new()
+    };
+
     // Determine input source - check for remote and file picker cases first.
     // A bare `treemd` can resolve to the directory's only markdown file, so
     // remember the path the document really came from.
@@ -127,7 +149,7 @@ fn main() -> Result<()> {
             )
         };
         let cli_mode = !launches_tui(&args);
-        if args.file.len() > 1 {
+        if cli_mode && args.file.len() > 1 {
             eprintln!(
                 "warning: only the first file is opened; {} more ignored",
                 args.file.len() - 1
@@ -204,6 +226,9 @@ fn main() -> Result<()> {
         let (treemd::input::InputSource::File(content)
         | treemd::input::InputSource::Stdin(content)) = input_source;
         print!("{content}");
+        for (_, content) in &more_tabs {
+            print!("{content}");
+        }
         return Ok(());
     }
 
@@ -371,6 +396,7 @@ fn main() -> Result<()> {
         if let Some(dir) = file_picker_dir {
             app.file_picker_dir = Some(dir.canonicalize().unwrap_or(dir));
         }
+        app.open_more_tabs(more_tabs);
         let result = treemd::tui::run(&mut terminal, app);
 
         // Cleanup terminal state, the same way a panic or a signal does
@@ -429,6 +455,36 @@ fn document_identity(file: Option<&std::path::Path>, remote: bool) -> (String, s
             std::path::PathBuf::from(treemd::input::STDIN_PATH),
         ),
     }
+}
+
+/// The files after the first, which the TUI opens in tabs of their own.
+/// Only files can be: stdin and a URL can only come first, and a
+/// directory only alone.
+fn more_tab_files(files: &[std::path::PathBuf]) -> Result<Vec<std::path::PathBuf>, String> {
+    let Some((first, rest)) = files.split_first() else {
+        return Ok(Vec::new());
+    };
+    if rest.is_empty() {
+        return Ok(Vec::new());
+    }
+    let directory_alone =
+        |dir: &std::path::Path| format!("{} is a directory, which opens only alone", dir.display());
+    if first.is_dir() {
+        return Err(directory_alone(first));
+    }
+    rest.iter()
+        .map(|path| {
+            if path == std::path::Path::new("-") {
+                Err("'-' (stdin) can only be the first file".to_string())
+            } else if treemd::input::is_remote_spec(&path.to_string_lossy()) {
+                Err(format!("{} can only be the first file", path.display()))
+            } else if path.is_dir() {
+                Err(directory_alone(path))
+            } else {
+                Ok(path.canonicalize().unwrap_or_else(|_| path.clone()))
+            }
+        })
+        .collect()
 }
 
 /// Whether these arguments open the TUI rather than printing and exiting.
@@ -1107,5 +1163,31 @@ mod tests {
         let root = dir.path().canonicalize().unwrap();
 
         assert_eq!(startup_target(&root), StartupTarget::Empty);
+    }
+
+    #[test]
+    fn more_files_than_one_are_files_after_the_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let a = root.join("a.md");
+        let b = root.join("b.md");
+        std::fs::write(&a, "# a").unwrap();
+        std::fs::write(&b, "# b").unwrap();
+        let p = |s: &str| PathBuf::from(s);
+
+        assert_eq!(more_tab_files(std::slice::from_ref(&a)), Ok(vec![]));
+        assert_eq!(more_tab_files(&[a.clone(), b.clone()]), Ok(vec![b.clone()]));
+        // Stdin or a URL first, then files.
+        assert_eq!(more_tab_files(&[p("-"), b.clone()]), Ok(vec![b.clone()]));
+        assert_eq!(
+            more_tab_files(&[p("https://example.com/a.md"), b.clone()]),
+            Ok(vec![b.clone()])
+        );
+        // Not after the first, and a directory only alone.
+        assert!(more_tab_files(&[a.clone(), p("-")]).is_err());
+        assert!(more_tab_files(&[a.clone(), p("github:o/r")]).is_err());
+        assert!(more_tab_files(&[a.clone(), root.clone()]).is_err());
+        assert!(more_tab_files(&[root.clone(), a.clone()]).is_err());
+        assert_eq!(more_tab_files(std::slice::from_ref(&root)), Ok(vec![]));
     }
 }

@@ -48,13 +48,16 @@ pub struct Cli {
     ///
     /// Path to the markdown file to open. Use '-' to read from stdin.
     /// If a directory is specified, opens file picker in that directory.
-    /// Only the first file is opened; any more are reported and ignored.
+    /// In the TUI each file after the first opens in a tab of its own;
+    /// stdin and a URL can only come first, and a directory only alone.
+    /// A listing or query reads only the first, and says so.
     /// If no file is specified and stdin is piped, input is read from stdin.
     /// http(s) URLs are fetched directly; `github:owner/repo` opens that
     /// repository's README.
     ///
     /// Examples:
     ///   treemd README.md         # Open file
+    ///   treemd a.md b.md         # Open each in a tab
     ///   treemd .                 # Open file picker in current directory
     ///   treemd docs/             # Open file picker in docs directory
     ///   treemd -                 # Read from stdin

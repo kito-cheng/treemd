@@ -384,6 +384,42 @@ fn extra_files_in_cli_mode_are_reported() {
     assert!(stderr.contains("only the first file"), "{stderr}");
 }
 
+/// Each file opens in a tab of its own. Without a terminal each is printed,
+/// in order.
+#[test]
+fn several_files_are_tabs_or_printed_in_order() {
+    let first = fixture_file();
+    let second = temp_doc("# Second\n");
+    let (stdout, stderr, code) = run(&[first.to_str().unwrap(), second.to_str().unwrap()]);
+    assert_eq!(code, 0, "{stderr}");
+    assert_eq!(stdout, format!("{FIXTURE}# Second\n"));
+    assert!(stderr.is_empty(), "{stderr}");
+}
+
+/// Stdin and a URL can only be the first file, and a directory opens only
+/// alone. A file that cannot be read is reported before anything opens.
+#[test]
+fn only_files_follow_the_first() {
+    let f = fixture_file();
+    let path = f.to_str().unwrap();
+    let dir = f.parent().unwrap().to_str().unwrap();
+    for args in [
+        [path, "-"],
+        [path, "https://example.com/a.md"],
+        [path, dir],
+        [dir, path],
+    ] {
+        let (stdout, stderr, code) = run(&args);
+        assert_eq!(code, 2, "{args:?}: {stderr}");
+        assert!(stdout.is_empty(), "{stdout}");
+        assert!(stderr.starts_with("error: "), "{stderr}");
+    }
+    let missing = f.parent().unwrap().join("missing.md");
+    let (_, stderr, code) = run(&[path, missing.to_str().unwrap()]);
+    assert_eq!(code, 1);
+    assert!(stderr.contains("missing.md"), "{stderr}");
+}
+
 /// With no terminal to draw on, the TUI wrote its escape sequences into the
 /// pipe. It prints the document instead, as bat and less do.
 #[test]
